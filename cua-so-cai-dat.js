@@ -1,122 +1,121 @@
-// Tên file: cai-dat-ai.js
-// Chức năng: File tổng điều phối Tab Cài Đặt AI - Render giao diện và gọi về các module con (ai-bo-nho-cau-hinh.js, ai-thao-tac-key.js, ai-doc-du-lieu-web.js).
+// Tên file: cua-so-cai-dat.js
+// Chức năng: Khung HTML Cài Đặt Hệ Thống - Nới rộng max-w-2xl hiển thị đầy đủ cả 6 Tab trên 1 hàng ngang.
 // Con của file: index.html
 
-function renderModalTabAISettings() {
-    const container = document.getElementById('modal-tab-ai');
-    if (!container) return;
+function injectSettingsModalComponent() {
+    let container = document.getElementById('injection-settings-modal-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'injection-settings-modal-container';
+        document.body.appendChild(container);
+    }
 
-    const cfg = (typeof getSavedAIConfig === 'function') ? getSavedAIConfig() : { apiKey: '', temperature: '0.2', autoAnalyze: false, systemPrompt: '' };
+    container.innerHTML = [
+        '<div id="settings-modal" onclick="handleOutsideModalClick(event)" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 hidden font-sans">',
+            '<div onclick="event.stopPropagation()" class="bg-gray-900 border-2 border-amber-500 rounded-2xl p-4 shadow-2xl w-full max-w-2xl text-xs flex flex-col justify-between h-[680px] relative select-none">',
+                '<div class="flex flex-col h-full overflow-hidden">',
+                    '<div class="flex items-center justify-between border-b border-gray-800 pb-2 mb-3 shrink-0">',
+                        '<span class="text-amber-400 font-black text-sm uppercase tracking-wider flex items-center gap-2">',
+                            '<i class="fa-solid fa-gear text-amber-500"></i> CÀI ĐẶT HỆ THỐNG',
+                        '</span>',
+                        '<button type="button" onclick="closeSettingsModal()" class="text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 w-7 h-7 rounded-full flex items-center justify-center font-black text-xl transition cursor-pointer leading-none">&times;</button>',
+                    '</div>',
 
-    container.innerHTML = `
-        <div class="space-y-3 text-xs text-gray-200 pr-1">
-            <!-- 1. Nhập Gemini API Key + Nút Mắt + Nút Copy -->
-            <div class="bg-gray-950/80 p-3 rounded-xl border border-gray-800 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <label class="text-[11px] font-bold text-cyan-400 uppercase flex items-center gap-1.5">
-                        <i class="fa-solid fa-key"></i> 1. Google Gemini API Key
-                    </label>
-                    <span id="ai-key-status-badge" class="text-[10px] px-2 py-0.5 rounded font-bold ${cfg.apiKey ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-gray-800 text-gray-400'}">
-                        ${cfg.apiKey ? 'Đã lưu Key' : 'Chưa nhập Key'}
-                    </span>
-                </div>
+                    '<div class="flex items-center justify-between border-b border-gray-800 text-xs font-bold mb-3 shrink-0 gap-1">',
+                        '<button type="button" id="btn-modal-tab-runs" onclick="switchModalTab(\'modal-tab-runs\')" class="flex-1 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center whitespace-nowrap">Mốc Lượt</button>',
+                        '<button type="button" id="btn-modal-tab-faction" onclick="switchModalTab(\'modal-tab-faction\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Môn Phái</button>',
+                        '<button type="button" id="btn-modal-tab-colors" onclick="switchModalTab(\'modal-tab-colors\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Màu Đội Hình</button>',
+                        '<button type="button" id="btn-modal-tab-event" onclick="switchModalTab(\'modal-tab-event\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Sự Kiện</button>',
+                        '<button type="button" id="btn-modal-tab-ai" onclick="switchModalTab(\'modal-tab-ai\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-cyan-300 whitespace-nowrap">Cài Đặt AI</button>',
+                        '<button type="button" id="btn-modal-tab-gdrive" onclick="switchModalTab(\'modal-tab-gdrive\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-emerald-300 whitespace-nowrap">Google Drive</button>',
+                    '</div>',
 
-                <div class="relative flex items-center">
-                    <input type="password" id="ai-cfg-apikey" value="${cfg.apiKey}" placeholder="Dán mã Gemini API Key (AIzaSy...) vào đây" class="w-full bg-gray-900 border border-gray-700 rounded-lg pl-3 pr-20 py-2 text-emerald-300 font-mono text-xs focus:border-cyan-500 focus:outline-none">
-                    
-                    <!-- Cụm 2 nút Mắt & Copy nằm gọn bên phải ô nhập -->
-                    <div class="absolute right-2 flex items-center gap-1.5">
-                        <button type="button" onclick="toggleAIKeyVisibility()" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-amber-400 flex items-center justify-center transition cursor-pointer" title="Hiện / Ẩn API Key">
-                            <i id="ai-key-eye-icon" class="fa-solid fa-eye"></i>
-                        </button>
-                        <button type="button" onclick="copyAIKeyToClipboard()" class="w-7 h-7 rounded bg-gray-800 hover:bg-cyan-700 text-gray-300 hover:text-white flex items-center justify-center transition cursor-pointer" title="Copy API Key">
-                            <i id="ai-key-copy-icon" class="fa-regular fa-copy"></i>
-                        </button>
-                    </div>
-                </div>
+                    '<div class="relative w-full flex-1 overflow-hidden">',
+                        '<div id="view-modal-tab-runs" class="modal-tab-panel flex flex-col gap-2 h-full">',
+                            '<div class="flex items-center justify-between gap-2 shrink-0">',
+                                '<label class="text-xs font-bold text-gray-300">Chọn Nhóm Cài Đặt Lượt:</label>',
+                                '<select id="modal-team-filter-picker" onchange="renderModalMembersConfigRows()" class="bg-gray-800 border border-gray-700 rounded-lg p-1.5 text-xs text-amber-300 font-bold focus:outline-none w-56 shadow"></select>',
+                            '</div>',
+                            '<div id="modal-members-config-scroll-area" class="h-[480px] overflow-y-auto pr-1 flex flex-col gap-1.5 custom-scrollbar bg-gray-955 p-2 rounded-xl border border-gray-800"></div>',
+                        '</div>',
 
-                <div class="flex items-center justify-between pt-0.5">
-                    <button type="button" onclick="testGeminiKeyConnection()" class="bg-cyan-700 hover:bg-cyan-600 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition cursor-pointer flex items-center gap-1.5">
-                        <i class="fa-solid fa-bolt"></i> Kiểm Tra Kết Nối Key
-                    </button>
-                    <span id="ai-test-result" class="text-[11px] text-gray-400 italic"></span>
-                </div>
-            </div>
+                        '<div id="view-modal-tab-faction" class="modal-tab-panel hidden flex flex-col gap-2 h-full">',
+                            '<div class="flex items-center justify-between gap-2 shrink-0">',
+                                '<label class="text-xs font-bold text-gray-300">Chọn Nhóm Cài Môn Phái:</label>',
+                                '<select id="modal-faction-team-picker" onchange="renderModalFactionConfigRows()" class="bg-gray-800 border border-gray-700 rounded-lg p-1.5 text-xs text-amber-300 font-bold focus:outline-none w-56 shadow"></select>',
+                            '</div>',
+                            '<div id="modal-faction-config-scroll-area" class="h-[480px] overflow-y-auto pr-1 flex flex-col gap-1.5 custom-scrollbar bg-gray-955 p-2 rounded-xl border border-gray-800"></div>',
+                        '</div>',
 
-            <!-- 2. Cách AI Suy Luận & Bộ Não Hiểu Toàn Bộ Web -->
-            <div class="bg-gray-950/80 p-3 rounded-xl border border-gray-800 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <label class="text-[11px] font-bold text-amber-400 uppercase flex items-center gap-1.5">
-                        <i class="fa-solid fa-brain"></i> 2. Quy Tắc Đọc Dữ Liệu Web
-                    </label>
-                    <select id="ai-cfg-temp" class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1 text-[11px] text-amber-300 font-bold cursor-pointer focus:outline-none">
-                        <option value="0.1" ${cfg.temperature === '0.1' ? 'selected' : ''}>Tính toán chuẩn xác (0.1)</option>
-                        <option value="0.3" ${cfg.temperature === '0.3' ? 'selected' : ''}>Cân bằng & Tư vấn (0.3)</option>
-                        <option value="0.7" ${cfg.temperature === '0.7' ? 'selected' : ''}>Phân tích mở rộng (0.7)</option>
-                    </select>
-                </div>
+                        '<div id="view-modal-tab-colors" class="modal-tab-panel hidden flex flex-col gap-2 h-full">',
+                            '<div class="flex items-center justify-between gap-2 shrink-0">',
+                                '<label class="text-xs font-bold text-gray-300">Danh Sách Nhóm Đội Hình:</label>',
+                            '</div>',
+                            '<div id="modal-team-colors-config-list" class="h-[480px] overflow-y-auto pr-1 flex flex-col gap-1.5 custom-scrollbar bg-gray-955 p-2 rounded-xl border border-gray-800"></div>',
+                        '</div>',
 
-                <p class="text-[11px] text-gray-400 leading-relaxed">
-                    * Khi bạn đặt câu hỏi ở khung Chat AI, hệ thống sẽ <span class="text-cyan-300 font-bold">tự động đính kèm ngầm</span> toàn bộ bảng giá hiện tại, trạng thái sự kiện, lượt đi và Ngân Phiếu của 60 acc để AI trả lời ngay mà không cần bạn nhắc lại.
-                </p>
+                        '<div id="view-modal-tab-event" class="modal-tab-panel hidden flex flex-col gap-2.5 h-full justify-start overflow-hidden">',
+                            '<div class="bg-gray-955 p-2.5 rounded-xl border border-gray-800 shrink-0 flex flex-col gap-2">',
+                                '<div class="flex flex-col gap-1">',
+                                    '<label class="text-xs font-bold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-pen-to-square"></i> Tên Sự Kiện Đang Dùng:</label>',
+                                    '<input id="input-event-name-custom" type="text" placeholder="Nhập tên sự kiện..." class="w-full bg-gray-800 border border-amber-500/50 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-400 shadow-inner">',
+                                '</div>',
+                                '<div class="grid grid-cols-2 gap-2">',
+                                    '<div>',
+                                        '<label class="block text-[10px] text-gray-400 mb-1 font-bold">Ngày Bắt Đầu SK:</label>',
+                                        '<input id="input-event-start-date" type="date" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white font-bold text-center focus:outline-none">',
+                                    '</div>',
+                                    '<div>',
+                                        '<label class="block text-[10px] text-gray-400 mb-1 font-bold">Ngày Kết Thúc SK:</label>',
+                                        '<input id="input-event-end-date" type="date" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white font-bold text-center focus:outline-none">',
+                                    '</div>',
+                                '</div>',
+                            '</div>',
 
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-[10px] text-gray-400 font-bold">Bản đồ luật chơi mặc định của Web:</span>
-                        <button type="button" onclick="resetDefaultWebRulesPrompt()" class="text-[10px] text-cyan-400 hover:underline cursor-pointer">Khôi phục luật chuẩn</button>
-                    </div>
-                    <textarea id="ai-cfg-prompt" rows="5" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-[11px] text-gray-300 leading-relaxed focus:border-cyan-500 focus:outline-none custom-scrollbar">${cfg.systemPrompt}</textarea>
-                </div>
+                            '<div class="flex-1 flex flex-col min-h-0 bg-gray-955 rounded-xl border border-gray-800 overflow-hidden">',
+                                '<div class="bg-gray-850 px-3 py-1.5 text-[10px] font-black text-amber-400/90 uppercase tracking-wider border-b border-gray-800 flex items-center justify-between shrink-0">',
+                                    '<span><i class="fa-solid fa-list-check mr-1"></i> Danh Sách Sự Kiện Đã Lưu</span>',
+                                    '<span class="text-gray-400 font-normal lowercase">(chọn để kích hoạt lại)</span>',
+                                '</div>',
+                                '<div id="events-history-list" class="flex-1 overflow-y-auto p-2 space-y-1.5 custom-scrollbar text-xs"></div>',
+                            '</div>',
 
-                <label class="flex items-center gap-2 cursor-pointer pt-0.5">
-                    <input type="checkbox" id="ai-cfg-auto" ${cfg.autoAnalyze ? 'checked' : ''} class="rounded text-cyan-500 focus:ring-0 cursor-pointer">
-                    <span class="text-[11px] text-gray-300">Tự động phân tích & gợi ý xếp đội hình tối ưu khi mở bảng</span>
-                </label>
-            </div>
+                            '<div class="p-2 bg-amber-500/10 border border-amber-500/30 rounded-lg text-[10px] text-amber-200 shrink-0">',
+                                '<i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Tự động kiểm tra thời hạn: Hết hạn sẽ ngắt tính nguyên liệu và đánh dấu hết hạn.',
+                            '</div>',
+                        '</div>',
 
-            <!-- Nút Lưu Riêng -->
-            <button type="button" onclick="saveAIConfigSettings()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2.5 rounded-xl shadow transition cursor-pointer uppercase tracking-wider text-xs">
-                <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu Cấu Hình Gemini AI
-            </button>
-        </div>
-    `;
+                        '<div id="view-modal-tab-ai" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar">',
+                            '<div id="modal-tab-ai" class="w-full"></div>',
+                        '</div>',
+
+                        '<div id="view-modal-tab-gdrive" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar">',
+                            '<div id="modal-tab-gdrive" class="w-full"></div>',
+                        '</div>',
+                    '</div>',
+                '</div>',
+
+                '<div id="settings-modal-footer" class="flex justify-end gap-2 pt-2 border-t border-gray-800 shrink-0 mt-2">',
+                    '<button type="button" onclick="closeSettingsModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-4 py-2 rounded-xl transition cursor-pointer">Đóng</button>',
+                    '<button type="button" id="btn-commit-settings-main" onclick="commitModalMaxRunBoundSettings()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-5 py-2 rounded-xl transition shadow cursor-pointer">Lưu Cấu Hình</button>',
+                '</div>',
+            '</div>',
+        '</div>'
+    ].join('');
 }
 
-function resetDefaultWebRulesPrompt() {
-    const promptEl = document.getElementById('ai-cfg-prompt');
-    if (promptEl && typeof DEFAULT_WEB_SYSTEM_RULES !== 'undefined') {
-        promptEl.value = DEFAULT_WEB_SYSTEM_RULES;
-    }
-}
-
-function saveAIConfigSettings() {
-    const defaultRules = (typeof DEFAULT_WEB_SYSTEM_RULES !== 'undefined') ? DEFAULT_WEB_SYSTEM_RULES : '';
-    const configData = {
-        apiKey: (document.getElementById('ai-cfg-apikey')?.value || '').trim(),
-        temperature: document.getElementById('ai-cfg-temp')?.value || '0.2',
-        systemPrompt: (document.getElementById('ai-cfg-prompt')?.value || defaultRules).trim(),
-        autoAnalyze: document.getElementById('ai-cfg-auto')?.checked || false
-    };
-
-    if (typeof saveAIConfigToStorage === 'function') {
-        saveAIConfigToStorage(configData);
-    }
-
-    const badge = document.getElementById('ai-key-status-badge');
-    if (badge) {
-        badge.textContent = configData.apiKey ? 'Đã lưu Key' : 'Chưa nhập Key';
-        badge.className = configData.apiKey
-            ? 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-700'
-            : 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-800 text-gray-400';
-    }
-    if (typeof logUserAction === 'function') logUserAction('Đã lưu cấu hình Google Gemini AI.');
-    if (typeof showSystemToastNotification === 'function') {
-        showSystemToastNotification('✅ Đã lưu cấu hình Gemini AI!', 'success');
-    } else {
-        alert('✅ Đã lưu cấu hình Gemini AI!');
+function handleOutsideModalClick(event) {
+    let modal = document.getElementById('settings-modal');
+    if (event.target === modal) {
+        closeSettingsModal();
     }
 }
 
-window.renderModalTabAISettings = renderModalTabAISettings;
-window.resetDefaultWebRulesPrompt = resetDefaultWebRulesPrompt;
-window.saveAIConfigSettings = saveAIConfigSettings;
+window.injectSettingsModalComponent = injectSettingsModalComponent;
+window.handleOutsideModalClick = handleOutsideModalClick;
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectSettingsModalComponent);
+} else {
+    injectSettingsModalComponent();
+}
