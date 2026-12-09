@@ -1,5 +1,5 @@
 // Tên file: doi-hinh-giao-dien-bang.js
-// Chức năng: Render giao diện Bảng Đội Hình Xếp, phân đoạn tiến độ từng lượt, huy hiệu TN, menu tầng 222px và hiệu ứng CSS
+// Chức năng: Render giao diện Bảng Đội Hình Xếp, nút +1/-1 Team, nút Copy có đèn Cam/Vàng Nhạt, phân đoạn tiến độ từng lượt, huy hiệu TN, menu tầng 222px và hiệu ứng CSS
 
 if (!document.getElementById('shimmer-progress-style')) {
     let styleTag = document.createElement('style');
@@ -26,10 +26,13 @@ function renderLineupViewTableLayout(team, targetWrapper) {
                     '<th class="py-1.5 px-1 text-center w-9 text-cyan-400" title="Sao chép tên nhân vật"><i class="fa-regular fa-copy"></i></th>' +
                     '<th class="py-1.5 px-2 text-center w-[75px] text-amber-400 whitespace-nowrap"><i class="fa-solid fa-scroll mr-1"></i>NP</th>' +
                     '<th class="py-1.5 px-2 text-center w-auto">' +
-                        '<div class="flex items-center justify-center gap-2">' +
+                        '<div class="flex items-center justify-center gap-1.5">' +
                             '<span>TIẾN ĐỘ</span>' +
                             '<button onclick="incrementAllLineupTeamRuns(\'' + team.id + '\')" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-1.5 py-0.5 rounded transition shadow text-[10px] inline-flex items-center gap-0.5 cursor-pointer border border-purple-400/50 normal-case" title="+1 Lượt cho toàn team">' +
                                 '<i class="fa-solid fa-angles-up"></i> +1 Team' +
+                            '</button>' +
+                            '<button onclick="decrementAllLineupTeamRuns(\'' + team.id + '\')" class="bg-rose-800 hover:bg-rose-600 text-white font-bold px-1.5 py-0.5 rounded transition shadow text-[10px] inline-flex items-center gap-0.5 cursor-pointer border border-rose-400/50 normal-case" title="-1 Lượt cho toàn team">' +
+                                '<i class="fa-solid fa-angles-down"></i> -1 Team' +
                             '</button>' +
                         '</div>' +
                     '</th>' +
@@ -124,8 +127,13 @@ function renderLineupViewTableLayout(team, targetWrapper) {
                 '</div>' +
             '</div>';
 
+        // NÚT COPY GỌI VỀ ENGINE CHUNG (ĐÈN CAM / VÀNG NHẠT ĐỒNG BỘ TOÀN TAB THÁI HƯ)
+        let copyHighlightClass = (boundMember && boundMember.name && typeof getCopyButtonHighlightClass === 'function')
+            ? getCopyButtonHighlightClass(boundMember.name, 'thaihu')
+            : '';
+        let safeAttrName = (boundMember && boundMember.name) ? boundMember.name.replace(/"/g, '&quot;') : '';
         let copyBtnHtml = (boundMember && boundMember.name)
-            ? '<button type="button" onmousedown="event.stopPropagation()" onclick="copyLineupMemberName(\'' + boundMember.name + '\', event)" class="w-7 h-7 bg-gray-700 hover:bg-cyan-600 text-gray-300 hover:text-white rounded-lg flex items-center justify-center transition border border-gray-600 cursor-pointer shadow mx-auto" title="Copy tên: ' + boundMember.name + '"><i class="fa-regular fa-copy text-xs"></i></button>'
+            ? '<button type="button" data-global-copy-name="' + safeAttrName + '" data-copy-tab="thaihu" onmousedown="event.stopPropagation()" onclick="globalCopyAccountName(this, event, \'thaihu\')" class="w-7 h-7 bg-gray-700 hover:bg-cyan-600 text-gray-300 hover:text-white rounded-lg flex items-center justify-center transition border border-gray-600 cursor-pointer shadow mx-auto ' + copyHighlightClass + '" title="Copy tên: ' + safeAttrName + '"><i class="fa-regular fa-copy text-xs"></i></button>'
             : '<span class="text-gray-600 text-xs block text-center">-</span>';
 
         let progressBarMeter = '<span class="text-gray-600 italic text-[11px] px-4 block text-center">- Trống -</span>';
