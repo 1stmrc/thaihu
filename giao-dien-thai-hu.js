@@ -203,7 +203,7 @@ function switchMainSystemTab(target) {
 
 /* ==========================================================================
    KHỐI 3: RENDER KHÔNG GIAN LÀM VIỆC CỦA TEAM ĐANG CHỌN
-   Trạng thái: [ĐÃ CHẠY ỔN ĐỊNH - NGÀY SỬA: 17/08/2026 - KHÔNG ĐƯỢC XÓA SỬA]
+   Trạng thái: [ĐÃ CẬP NHẬT NÚT COPY TEAM & XÓA TẤT CẢ TK]
    ========================================================================== */
 function renderActiveWorkspacePanel() {
     let viewport = document.getElementById('active-panel-view-viewport'); 
@@ -236,7 +236,27 @@ function renderActiveWorkspacePanel() {
     if (team.type === 'data') { 
         if (typeof renderDataViewTableLayout === 'function') renderDataViewTableLayout(team, viewport); 
     } else { 
-        if (typeof renderLineupViewTableLayout === 'function') renderLineupViewTableLayout(team, viewport); 
+        if (typeof renderLineupViewTableLayout === 'function') {
+            renderLineupViewTableLayout(team, viewport);
+
+            // Tự động gắn cụm nút [Copy Team] & [Xóa Tất Cả TK] từ file sao-chep-doi-hinh.js
+            if (typeof renderLineupActionButtonsHtml === 'function') {
+                let thList = viewport.querySelectorAll('thead th');
+                thList.forEach(th => {
+                    if (th.textContent && th.textContent.toUpperCase().includes('LẮP ĐỘI HÌNH')) {
+                        // Nới rộng cột Lắp Đội Hình từ 190px lên 330px để chứa đủ tiêu đề + 2 nút bấm
+                        th.classList.remove('w-[190px]', 'w-[210px]');
+                        th.classList.add('w-[330px]');
+                        th.innerHTML = `
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="whitespace-nowrap">LẮP ĐỘI HÌNH</span>
+                                ${renderLineupActionButtonsHtml()}
+                            </div>
+                        `;
+                    }
+                });
+            }
+        }
     }
 }
 
