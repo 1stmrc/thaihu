@@ -56,10 +56,8 @@ function renderSatThuTableRows() {
             segmentsHtml += `<div class="h-full flex-1 ${segClass} ${borderRight} transition-all duration-300"></div>`;
         }
 
-        // Nhãn hiển thị trực quan: nếu có thất bại thì ghi rõ "2 TC · 1 TB", nếu không thì "2 / 3"
-        let statusLabel = failedRuns > 0
-            ? `<span class="text-emerald-200">${successRuns} TC</span> <span class="text-white/60">·</span> <span class="text-rose-200">${failedRuns} TB</span>`
-            : `${successRuns} / 3`;
+        // Nhãn hiển thị gọn dạng x / 3
+        let statusLabel = `${successRuns} / 3`;
 
         let teamOptions = allDataTeams.map(t => `
             <option value="${t.id}" ${t.id === team.id ? 'selected' : ''} class="bg-gray-900 text-white">- ${t.name.toUpperCase()} -</option>
@@ -80,7 +78,7 @@ function renderSatThuTableRows() {
                     <div class="flex items-center justify-center gap-1.5 bg-[#100508] p-1 rounded-lg border border-rose-900/60 w-[215px] mx-auto shadow-inner">
                         <button onclick="changeSatThuRunProgress('${m.id}', -1)" ${isLocked || successRuns === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-rose-950 hover:bg-rose-800 text-rose-300 font-bold flex items-center justify-center cursor-pointer disabled:opacity-20 transition shrink-0" title="Trừ 1 lượt thành công">-</button>
                         
-                        <div onclick="${isLocked || totalUsed >= 3 ? '' : `changeSatThuRunProgress('${m.id}', 1)`}" class="relative flex-1 h-6 rounded overflow-hidden bg-gray-955 border border-rose-950 flex items-center justify-center font-mono font-bold text-[11px] cursor-pointer hover:border-emerald-500 transition select-none" title="Click để +1 lượt THÀNH CÔNG">
+                        <div onclick="${isLocked || totalUsed >= 3 ? '' : `changeSatThuRunProgress('${m.id}', 1)`}" class="relative flex-1 h-6 rounded overflow-hidden bg-gray-955 border border-rose-950 flex items-center justify-center font-mono font-bold text-xs cursor-pointer hover:border-emerald-500 transition select-none" title="Click để +1 lượt THÀNH CÔNG">
                             <div class="absolute inset-0 flex w-full h-full">
                                 ${segmentsHtml}
                             </div>
