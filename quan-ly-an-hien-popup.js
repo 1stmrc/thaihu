@@ -1,173 +1,14 @@
 // Tên file: quan-ly-an-hien-popup.js
-// Chức năng: Bộ điều khiển Ẩn/Hiện Popup độc lập hoàn toàn (Top Layer), tích hợp cụm nút liền khối [Ẩn/Hiện Popup | ⚙️] và áp dụng ma trận hiển thị theo từng Tab đã cấu hình.
-// Con của file: index.html
-
-const POPUP_MASTER_VISIBILITY_KEY = 'MASTER_HIDE_ALL_POPUPS_V2';
-const POPUP_TAB_MATRIX_CONFIG_KEY = 'MASTER_POPUP_TAB_MATRIX_V3';
-
-// Danh sách 6 Tab chính của hệ thống
-const SYSTEM_MAIN_TABS_LIST = [
-    { key: 'thaihu', label: 'Thái Hư', btnId: 'btn-main-tab-thaihu', activeClass: 'bg-blue-600' },
-    { key: 'merchant', label: 'Thương Nhân', btnId: 'btn-main-tab-merchant', activeClass: 'bg-amber-600' },
-    { key: 'satthu', label: 'Sát Thủ', btnId: 'btn-main-tab-satthu', activeClass: 'bg-rose-600' },
-    { key: 'optimize', label: 'So Sánh', btnId: 'btn-main-tab-optimize', activeClass: 'bg-emerald-600' },
-    { key: 'deo', label: 'Đoài', btnId: 'btn-main-tab-deo', activeClass: 'bg-purple-600' },
-    { key: 'logs', label: 'Lịch Sử', btnId: 'btn-main-tab-logs', activeClass: 'bg-cyan-600' }
-];
-
-// Danh sách toàn bộ Popup & Từng nút Bong bóng nổi tách riêng trên toàn trang
-const SYSTEM_FLOATING_POPUPS_REGISTRY = [
-    {
-        id: 'floating-bubble-deo-container',
-        name: 'Nút Nhập Đoài (Góc dưới trái)',
-        group: 'Nút Bong Bóng',
-        isCardHolder: false
-    },
-    {
-        id: 'floating-bubble-changelog-button',
-        name: 'Nút Nhật Ký (Góc dưới phải)',
-        group: 'Nút Bong Bóng',
-        isCardHolder: false
-    },
-    {
-        id: 'floating-bubble-failed-button',
-        name: 'Nút Báo Thất Bại (Góc dưới phải)',
-        group: 'Nút Bong Bóng',
-        isCardHolder: false
-    },
-    {
-        id: 'floating-bubble-merchant-button',
-        name: 'Nút Thương Nhân (Góc dưới phải)',
-        group: 'Nút Bong Bóng',
-        isCardHolder: false
-    },
-    {
-        id: 'floating-bubble-profit-button',
-        name: 'Nút Lợi Nhuận (Góc dưới phải)',
-        group: 'Nút Bong Bóng',
-        isCardHolder: false
-    },
-    {
-        id: 'merchant-bottom-left-timer-widget-zone',
-        name: 'Thanh Bấm Giờ Thương Nhân (Góc dưới trái)',
-        group: 'Widget Chức Năng',
-        isCardHolder: false
-    },
-    {
-        id: 'sat-thu-stats-floating-widget',
-        name: 'Bảng Thống Kê Sát Thủ (Góc phải)',
-        group: 'Widget Chức Năng',
-        isCardHolder: false
-    },
-    {
-        id: 'thai-hu-floating-timer-bar',
-        name: 'Thanh Bấm Giờ Nổi Thái Hư',
-        group: 'Widget Chức Năng',
-        isCardHolder: false
-    },
-    {
-        id: 'injection-deo-card-holder',
-        name: 'Khung Popup Nhập Đoài',
-        group: 'Khung Thẻ Popup',
-        isCardHolder: true
-    },
-    {
-        id: 'injection-profit-card-holder',
-        name: 'Khung Popup Lợi Nhuận',
-        group: 'Khung Thẻ Popup',
-        isCardHolder: true
-    },
-    {
-        id: 'injection-merchant-card-holder',
-        name: 'Khung Popup Thu Nhập Thương Nhân',
-        group: 'Khung Thẻ Popup',
-        isCardHolder: true
-    },
-    {
-        id: 'injection-failed-card-holder',
-        name: 'Khung Popup Báo Thất Bại',
-        group: 'Khung Thẻ Popup',
-        isCardHolder: true
-    },
-    {
-        id: 'injection-changelog-card-holder',
-        name: 'Khung Popup Nhật Ký Cập Nhật',
-        group: 'Khung Thẻ Popup',
-        isCardHolder: true
-    }
-];
+// Chức năng: Bộ điều phối tổng (Top Layer) nhận diện Tab đang mở và áp dụng ma trận Ẩn/Hiện Popup từ các module con.
+// Con của file: index.html (Nạp sau danh-sach-popup-he-thong.js, bo-nho-ma-tran-popup.js, cum-nut-an-hien-popup.js)
 
 /* ==========================================================================
-   KHỐI 1: CẤU HÌNH MẶC ĐỊNH & ĐỌC/GHI MA TRẬN POPUP THEO TAB
-   ========================================================================== */
-function getDefaultPopupTabMatrixConfig() {
-    const standardBubbles = [
-        'floating-bubble-deo-container',
-        'floating-bubble-changelog-button',
-        'floating-bubble-failed-button',
-        'floating-bubble-merchant-button',
-        'floating-bubble-profit-button',
-        'injection-deo-card-holder',
-        'injection-profit-card-holder',
-        'injection-merchant-card-holder',
-        'injection-failed-card-holder',
-        'injection-changelog-card-holder'
-    ];
-
-    return {
-        thaihu: [
-            ...standardBubbles,
-            'thai-hu-floating-timer-bar'
-        ],
-        merchant: [
-            'floating-bubble-changelog-button',
-            'floating-bubble-failed-button',
-            'floating-bubble-merchant-button',
-            'floating-bubble-profit-button',
-            'merchant-bottom-left-timer-widget-zone',
-            'injection-profit-card-holder',
-            'injection-merchant-card-holder',
-            'injection-failed-card-holder',
-            'injection-changelog-card-holder'
-        ],
-        satthu: [
-            'sat-thu-stats-floating-widget'
-        ],
-        optimize: [...standardBubbles],
-        deo: [...standardBubbles],
-        logs: [...standardBubbles]
-    };
-}
-
-function getPopupTabMatrixConfig() {
-    try {
-        let raw = localStorage.getItem(POPUP_TAB_MATRIX_CONFIG_KEY);
-        if (raw) {
-            let parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                return parsed;
-            }
-        }
-    } catch (e) {
-        console.error("Lỗi đọc cấu hình ma trận popup:", e);
-    }
-    return getDefaultPopupTabMatrixConfig();
-}
-
-function savePopupTabMatrixConfig(matrixObj) {
-    try {
-        localStorage.setItem(POPUP_TAB_MATRIX_CONFIG_KEY, JSON.stringify(matrixObj));
-    } catch (e) {
-        console.error("Lỗi lưu cấu hình ma trận popup:", e);
-    }
-}
-
-/* ==========================================================================
-   KHỐI 2: NHẬN DIỆN TAB ĐANG MỞ & TẠO CỤM NÚT LIỀN KHỐI [ẨN/HIỆN | ⚙️]
+   KHỐI 1: NHẬN DIỆN TAB ĐANG MỞ & ÉP TRẠNG THÁI HIỂN THỊ DOM
    ========================================================================== */
 function detectCurrentActiveTabKey() {
-    for (let i = 0; i < SYSTEM_MAIN_TABS_LIST.length; i++) {
-        let tab = SYSTEM_MAIN_TABS_LIST[i];
+    let tabsList = window.SYSTEM_MAIN_TABS_LIST || [];
+    for (let i = 0; i < tabsList.length; i++) {
+        let tab = tabsList[i];
         let btn = document.getElementById(tab.btnId);
         if (btn && btn.classList.contains(tab.activeClass)) {
             return tab.key;
@@ -176,72 +17,6 @@ function detectCurrentActiveTabKey() {
     return 'thaihu';
 }
 
-function isMasterPopupsHiddenState() {
-    return localStorage.getItem(POPUP_MASTER_VISIBILITY_KEY) === 'true';
-}
-
-function buildPopupSplitControlButtonHTML() {
-    let isHidden = isMasterPopupsHiddenState();
-
-    let mainBtnStyle = isHidden
-        ? "bg-amber-600 hover:bg-amber-500 text-white border-amber-400/70"
-        : "bg-gray-700/90 hover:bg-gray-600 text-amber-300 border-gray-600/70";
-
-    let gearBtnStyle = isHidden
-        ? "bg-amber-700 hover:bg-amber-600 text-amber-100 border-amber-400/70"
-        : "bg-gray-800 hover:bg-gray-600 text-gray-300 hover:text-amber-300 border-gray-600/70";
-
-    return `
-        <div id="master-popup-split-control-group" class="inline-flex items-stretch rounded overflow-hidden shadow-sm select-none" onclick="event.stopPropagation()">
-            <!-- NỬA TRÁI: NÚT ẨN / HIỆN POPUP -->
-            <button type="button" id="btn-master-toggle-popups" onclick="toggleMasterFloatingPopups()" class="${mainBtnStyle} px-2 py-0.5 text-[11px] font-bold flex items-center gap-1 transition border border-r-0 rounded-l cursor-pointer" title="Ẩn toàn bộ popup hoặc hiện các popup được phép ở Tab này">
-                <i id="master-toggle-popups-icon" class="fa-solid ${isHidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                <span id="master-toggle-popups-text">${isHidden ? 'Hiện Popup' : 'Ẩn Popup'}</span>
-            </button>
-            <!-- NỬA PHẢI DÍNH LIỀN: NÚT BÁNH RĂNG CÀI ĐẶT ẨN HIỆN POPUP -->
-            <button type="button" id="btn-master-popup-settings" onclick="openPopupVisibilitySettingsModal()" class="${gearBtnStyle} px-1.5 py-0.5 text-[11px] font-bold flex items-center justify-center transition border rounded-r cursor-pointer" title="Cài đặt chọn Popup được phép hiện theo từng Tab">
-                <i class="fa-solid fa-gear"></i>
-            </button>
-        </div>
-    `;
-}
-
-function mountOrSyncPopupSplitControlButton() {
-    let existingGroup = document.getElementById('master-popup-split-control-group');
-    if (existingGroup) {
-        let isHidden = isMasterPopupsHiddenState();
-        let mainBtn = document.getElementById('btn-master-toggle-popups');
-        let gearBtn = document.getElementById('btn-master-popup-settings');
-        let icon = document.getElementById('master-toggle-popups-icon');
-        let text = document.getElementById('master-toggle-popups-text');
-
-        if (mainBtn && gearBtn && icon && text) {
-            if (isHidden) {
-                mainBtn.className = "bg-amber-600 hover:bg-amber-500 text-white border-amber-400/70 px-2 py-0.5 text-[11px] font-bold flex items-center gap-1 transition border border-r-0 rounded-l cursor-pointer";
-                gearBtn.className = "bg-amber-700 hover:bg-amber-600 text-amber-100 border-amber-400/70 px-1.5 py-0.5 text-[11px] font-bold flex items-center justify-center transition border rounded-r cursor-pointer";
-                icon.className = "fa-solid fa-eye";
-                text.textContent = "Hiện Popup";
-            } else {
-                mainBtn.className = "bg-gray-700/90 hover:bg-gray-600 text-amber-300 border-gray-600/70 px-2 py-0.5 text-[11px] font-bold flex items-center gap-1 transition border border-r-0 rounded-l cursor-pointer";
-                gearBtn.className = "bg-gray-800 hover:bg-gray-600 text-gray-300 hover:text-amber-300 border-gray-600/70 px-1.5 py-0.5 text-[11px] font-bold flex items-center justify-center transition border rounded-r cursor-pointer";
-                icon.className = "fa-solid fa-eye-slash";
-                text.textContent = "Ẩn Popup";
-            }
-        }
-        return;
-    }
-
-    let legacyBtn = document.getElementById('btn-toggle-all-popups');
-    if (legacyBtn && legacyBtn.parentElement) {
-        let wrapper = document.createElement('div');
-        wrapper.innerHTML = buildPopupSplitControlButtonHTML().trim();
-        legacyBtn.parentElement.replaceChild(wrapper.firstChild, legacyBtn);
-    }
-}
-
-/* ==========================================================================
-   KHỐI 3: ENGINE ĐIỀU PHỐI LAYER CAO NHẤT (ĐỘC LẬP HOÀN TOÀN)
-   ========================================================================== */
 function setElementForceVisible(el, shouldShow) {
     if (!el) return;
     if (shouldShow) {
@@ -254,13 +29,19 @@ function setElementForceVisible(el, shouldShow) {
     }
 }
 
+/* ==========================================================================
+   KHỐI 2: ENGINE ĐIỀU PHỐI LAYER CAO NHẤT (GỌI VỀ TỪ CÁC MODULE CON)
+   ========================================================================== */
 function applyMasterFloatingPopupsEngine(forcedTabKey) {
-    mountOrSyncPopupSplitControlButton();
+    if (typeof mountOrSyncPopupSplitControlButton === 'function') {
+        mountOrSyncPopupSplitControlButton();
+    }
 
-    let isAllHidden = isMasterPopupsHiddenState();
+    let isAllHidden = (typeof isMasterPopupsHiddenState === 'function') ? isMasterPopupsHiddenState() : false;
     let currentTab = forcedTabKey || detectCurrentActiveTabKey();
-    let matrix = getPopupTabMatrixConfig();
+    let matrix = (typeof getPopupTabMatrixConfig === 'function') ? getPopupTabMatrixConfig() : {};
     let allowedIdsForCurrentTab = Array.isArray(matrix[currentTab]) ? matrix[currentTab] : [];
+    let popupsRegistry = window.SYSTEM_FLOATING_POPUPS_REGISTRY || [];
 
     // Đảm bảo khung cha ở góc dưới phải luôn mở nếu có ít nhất 1 trong 4 nút con được bật
     let rightBarContainer = document.getElementById('floating-bubble-profit-container');
@@ -283,7 +64,7 @@ function applyMasterFloatingPopupsEngine(forcedTabKey) {
         }
     }
 
-    SYSTEM_FLOATING_POPUPS_REGISTRY.forEach(item => {
+    popupsRegistry.forEach(item => {
         let el = document.getElementById(item.id);
         if (!el) return;
 
@@ -306,13 +87,15 @@ function applyMasterFloatingPopupsEngine(forcedTabKey) {
 }
 
 function toggleMasterFloatingPopups() {
-    let nextHideState = !isMasterPopupsHiddenState();
-    localStorage.setItem(POPUP_MASTER_VISIBILITY_KEY, nextHideState ? 'true' : 'false');
+    let currentHidden = (typeof isMasterPopupsHiddenState === 'function') ? isMasterPopupsHiddenState() : false;
+    if (typeof setMasterPopupsHiddenState === 'function') {
+        setMasterPopupsHiddenState(!currentHidden);
+    }
     applyMasterFloatingPopupsEngine();
 }
 
 /* ==========================================================================
-   KHỐI 4: LỚP BẢO VỆ CHỐNG FILE CŨ GHI ĐÈ & TỰ ĐỘNG ĐỒNG BỘ KHI ĐỔI TAB
+   KHỐI 3: LỚP BẢO VỆ CHỐNG FILE CŨ GHI ĐÈ & TỰ ĐỘNG ĐỒNG BỘ KHI ĐỔI TAB
    ========================================================================== */
 function installTopLayerPopupGuards() {
     window.applyAllFloatingPopupsVisibility = function () {
@@ -366,13 +149,6 @@ window.addEventListener('load', () => {
     }, 60);
 });
 
-// Xuất ra Global
-window.SYSTEM_MAIN_TABS_LIST = SYSTEM_MAIN_TABS_LIST;
-window.SYSTEM_FLOATING_POPUPS_REGISTRY = SYSTEM_FLOATING_POPUPS_REGISTRY;
-window.getDefaultPopupTabMatrixConfig = getDefaultPopupTabMatrixConfig;
-window.getPopupTabMatrixConfig = getPopupTabMatrixConfig;
-window.savePopupTabMatrixConfig = savePopupTabMatrixConfig;
 window.detectCurrentActiveTabKey = detectCurrentActiveTabKey;
-window.buildPopupSplitControlButtonHTML = buildPopupSplitControlButtonHTML;
 window.applyMasterFloatingPopupsEngine = applyMasterFloatingPopupsEngine;
 window.toggleMasterFloatingPopups = toggleMasterFloatingPopups;
