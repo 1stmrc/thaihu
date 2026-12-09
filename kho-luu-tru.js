@@ -114,6 +114,7 @@ function parseAndLoadFromPayloadTemplate(sourcePayload) {
                 merchantRuns: 0, 
                 merchantLocked: false, 
                 satThuRuns: 0,
+                satThuFailedRuns: 0,
                 satThuLocked: false,
                 nganPhieu: 0 
             };
@@ -134,6 +135,7 @@ function parseAndLoadFromPayloadTemplate(sourcePayload) {
                 merchantRuns: 0, 
                 merchantLocked: false, 
                 satThuRuns: 0,
+                satThuFailedRuns: 0,
                 satThuLocked: false,
                 nganPhieu: 0 
             };
@@ -202,7 +204,6 @@ function saveStateToMemoryCache() {
     try {
         localStorage.setItem('V2_THAI_HU_UPGRADED_RUNTIME_DB', JSON.stringify(systemDatabase));
     } catch (e) {
-        // Nếu đầy bộ nhớ, xóa bớt snapshot cũ rồi lưu lại ngay
         purgeOldStorageSnapshots(1);
         try { localStorage.setItem('V2_THAI_HU_UPGRADED_RUNTIME_DB', JSON.stringify(systemDatabase)); } catch(err){}
     }
@@ -232,7 +233,6 @@ function saveStateToMemoryCache() {
         }
         localStorage.setItem('THAIHU_LAST_ACTIVE_DAY', todayStr);
     } catch (quotaErr) {
-        // Nếu snapshot ngày vượt quá 5MB, dọn toàn bộ snapshot cũ để không bao giờ sập luồng
         purgeOldStorageSnapshots(0);
     }
 }
@@ -319,8 +319,9 @@ function resetDailyRunsOnly() {
                 // Reset tiến độ Thương Nhân
                 m.merchantRuns = 0;
 
-                // Reset triệt để tiến độ & mốc giờ Sát Thủ
+                // Reset triệt để tiến độ thành công, thất bại & mốc giờ Sát Thủ
                 m.satThuRuns = 0;
+                m.satThuFailedRuns = 0;
                 delete m.satThuCheckTime;
                 delete m.satThuTimestamp;
                 delete m.satThuCompletedTimestamp;
@@ -353,6 +354,10 @@ function resetDailyRunsOnly() {
         if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
         if (typeof calculateRealtimeProfits === 'function') calculateRealtimeProfits();
         if (typeof calculateComprehensiveProfitsRealtime === 'function') calculateComprehensiveProfitsRealtime();
+
+        if (typeof showSystemToastNotification === 'function') {
+            showSystemToastNotification("Đã Reset thành công tiến độ Thái Hư, Thương Nhân và Sát Thủ!", "success");
+        }
     }
 }
 
