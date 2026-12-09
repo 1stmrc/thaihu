@@ -45,6 +45,15 @@ function initMerchantViewport() {
 function renderMerchantMainUI() {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.teams) return;
 
+    // Chặn tự động đá về Team A khi đang đứng ở Tab Tổng Hợp
+    if (window.isMerchantSummaryTabActive) {
+        if (typeof injectMerchantSummaryTabButton === 'function') injectMerchantSummaryTabButton();
+        if (typeof renderMerchantSummaryTable === 'function') renderMerchantSummaryTable();
+        if (typeof setupGoldRateLiveSync === 'function') setupGoldRateLiveSync();
+        if (typeof renderMerchantCardModal === 'function') renderMerchantCardModal();
+        return;
+    }
+
     let dataTeams = systemDatabase.teams.filter(t => t.type === 'data');
     if (dataTeams.length === 0) return;
 
@@ -65,11 +74,18 @@ function renderMerchantMainUI() {
     }
 
     renderMerchantTableBody();
+    if (typeof injectMerchantSummaryTabButton === 'function') injectMerchantSummaryTabButton();
     if (typeof setupGoldRateLiveSync === 'function') setupGoldRateLiveSync();
     if (typeof renderMerchantCardModal === 'function') renderMerchantCardModal();
 }
 
 function renderMerchantTableBody() {
+    // Chặn tự động vẽ đè Team A lên bảng Tổng Hợp
+    if (window.isMerchantSummaryTabActive) {
+        if (typeof renderMerchantSummaryTable === 'function') renderMerchantSummaryTable();
+        return;
+    }
+
     let tbody = document.getElementById('merchant-members-table-body');
     if (!tbody) return;
 
@@ -118,7 +134,7 @@ function renderMerchantTableBody() {
         let percent = Math.min(100, Math.max(0, Math.round((runs / 3) * 100)));
 
         let checkHourText = "0h";
-        let checkClass = "bg-gray-800/60 text-gray-500 border border-gray-700/50";
+        let checkClass = "bg-gray-800/60 text-gray-500 border border-gray-700/50 hover:bg-gray-700 hover:text-white";
 
         if (m.merchantLastHour !== undefined && m.merchantLastHour !== null) {
             let lastHour = parseInt(m.merchantLastHour);
@@ -128,11 +144,11 @@ function renderMerchantTableBody() {
             if (diffHour < 0) diffHour += 24;
 
             if (diffHour === 0) {
-                checkClass = "bg-emerald-600 text-white font-black shadow-md border border-emerald-400";
+                checkClass = "bg-emerald-600 text-white font-black shadow-md border border-emerald-400 hover:bg-emerald-500";
             } else if (diffHour === 1) {
-                checkClass = "bg-amber-500 text-white font-black shadow-md border border-amber-400";
+                checkClass = "bg-amber-500 text-white font-black shadow-md border border-amber-400 hover:bg-amber-400";
             } else {
-                checkClass = "bg-gray-800 text-gray-400 font-bold border border-gray-700";
+                checkClass = "bg-gray-800 text-gray-400 font-bold border border-gray-700 hover:bg-amber-600 hover:text-white";
             }
         }
 
@@ -199,9 +215,9 @@ function renderMerchantTableBody() {
                 <td class="py-3 px-1 text-center font-bold text-gray-400">${i + 1}</td>
                 <td class="py-3 px-1 w-[250px]">${nameCellHtml}</td>
                 <td class="py-3 px-1 text-center">
-                    <span class="inline-block px-2 py-0.5 rounded text-xs transition-all duration-200 ${checkClass}">
+                    <button type="button" onclick="if(typeof manualCheckMerchantTime==='function') manualCheckMerchantTime('${m.id}')" title="Bấm trực tiếp để check giờ hiện tại thủ công (không cộng lượt)" class="inline-block px-2 py-0.5 rounded text-xs transition-all duration-200 cursor-pointer ${checkClass}">
                         ${checkHourText}
-                    </span>
+                    </button>
                 </td>
                 <td class="py-3 px-1 text-center">${progressCellHtml}</td>
                 <td class="py-3 px-1 text-center">
