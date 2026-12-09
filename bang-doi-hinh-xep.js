@@ -244,8 +244,8 @@ function renderLineupViewTableLayout(team, targetWrapper) {
         let srcTeam = boundMember ? systemDatabase.teams.find(function(t) { return t.memberIds && t.memberIds.includes(boundMember.id); }) : null;
         let selectedNameDisplay = boundMember ? ((typeof getMemberFullDisplayTitle === 'function') ? getMemberFullDisplayTitle(boundMember, srcTeam) : boundMember.name) : "-- Chọn bot --";
 
-        let isDropUp = [5, 6, 7].indexOf(index) !== -1;
-        let rootPositionClass = isDropUp ? "bottom-0" : "top-full mt-0.5";
+        let isDropUp = index >= 4;
+let rootPositionClass = isDropUp ? "bottom-0" : "top-0";
 
         let customDropdownHtml = 
             '<div class="relative inline-block w-full group/dropdown" onmousedown="event.stopPropagation()">' +
@@ -279,7 +279,7 @@ function renderLineupViewTableLayout(team, targetWrapper) {
 
             if (validMembersInGroup.length !== 0) {
                 customDropdownHtml += 
-                    '<div class="group/subitem relative px-3.5 py-0.5 hover:bg-amber-600 hover:text-white text-gray-100 cursor-pointer flex items-center justify-between text-xs transition-colors rounded-lg mx-1">' +
+                    '<div class="group/subitem px-3.5 py-0.5 hover:bg-amber-600 hover:text-white text-gray-100 cursor-pointer flex items-center justify-between text-xs transition-colors rounded-lg mx-1">' +
                         '<span class="font-black leading-tight"><i class="fa-solid fa-folder text-amber-400 mr-2 group-hover/subitem:text-white"></i>' + sTeam.name.toUpperCase() + '</span>' +
                         '<i class="fa-solid fa-chevron-right text-[10px] opacity-70"></i>' +
                         '<div class="hidden group-hover/subitem:flex flex-col absolute left-[calc(100%-2px)] top-0 w-72 h-[222px] bg-gray-955 border-2 border-amber-500 rounded-xl shadow-2xl py-1 overflow-y-auto custom-scrollbar z-[10000] before:absolute before:-left-4 before:top-0 before:bottom-0 before:w-4 before:content-[\'\']">';
