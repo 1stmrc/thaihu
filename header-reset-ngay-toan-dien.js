@@ -22,8 +22,9 @@ function executeDailyResetPipeline() {
             // 2. Reset Thương Nhân
             m.merchantRuns = 0;
 
-            // 3. Reset Sát Thủ
+            // 3. Reset Sát Thủ (Reset cả lượt thành công và lượt thất bại)
             m.satThuRuns = 0;
+            m.satThuFailedRuns = 0;
             delete m.satThuCheckTime;
             delete m.satThuTimestamp;
             delete m.satThuCompletedTimestamp;
