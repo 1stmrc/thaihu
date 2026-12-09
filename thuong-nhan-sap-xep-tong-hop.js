@@ -1,5 +1,5 @@
 // Tên file: thuong-nhan-sap-xep-tong-hop.js
-// Chức năng duy nhất: Sắp xếp 2 chiều riêng cho Tab Tổng Hợp (Tên TK theo từng Team, Giờ Check, Tiến Độ).
+// Chức năng duy nhất: Sắp xếp 2 chiều 1 lần khi bấm (không tự nhảy realtime) riêng cho Tab Tổng Hợp (Tên TK theo từng Team, Giờ Check, Tiến Độ).
 
 window.merchantSummarySortState = window.merchantSummarySortState || {
     field: 'team_name', // 'team_name' | 'time' | 'progress'
@@ -13,8 +13,10 @@ function toggleMerchantSummarySort(field) {
         window.merchantSummarySortState.field = field;
         window.merchantSummarySortState.asc = true;
     }
+    // Bật cờ cho phép sắp xếp đúng 1 lần ngay lúc người dùng chủ động click
+    window.merchantSummaryShouldSortOnce = true;
     if (typeof renderMerchantSummaryTable === 'function') {
-        renderMerchantSummaryTable();
+        renderMerchantSummaryTable(true);
     }
 }
 
@@ -42,7 +44,9 @@ function sortMerchantSummaryList(list) {
             if (a.teamIndex !== b.teamIndex) {
                 return (a.teamIndex - b.teamIndex) * dir;
             }
-            return a.member.name.localeCompare(b.member.name, 'vi', { numeric: true }) * dir;
+            let nameA = a.fullDisplayName || a.member.name || '';
+            let nameB = b.fullDisplayName || b.member.name || '';
+            return nameA.localeCompare(nameB, 'vi', { numeric: true }) * dir;
         }
         if (state.field === 'time') {
             let ha = parseMerchantHourNum(a.checkStr);
