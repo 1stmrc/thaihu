@@ -1,5 +1,5 @@
 // Tên file: bo-nho-snapshot-ngay.js
-// Chức năng duy nhất: Quản lý ngày GMT+7, lưu trữ Runtime + Snapshot ngày, chống tràn bộ nhớ 5MB & tự chốt sổ 00:00.
+// Chức năng duy nhất: Quản lý ngày GMT+7, lưu trữ Runtime + Snapshot ngày, chống tràn bộ nhớ 5MB, tự chốt sổ 00:00 & kích hoạt đồng bộ Google Drive (nếu bật).
 
 function getVietnamCurrentDateString() {
     return new Intl.DateTimeFormat('en-CA', { 
@@ -83,6 +83,16 @@ function saveStateToMemoryCache() {
         localStorage.setItem('THAIHU_LAST_ACTIVE_DAY', todayStr);
     } catch (quotaErr) {
         purgeOldStorageSnapshots(0);
+    }
+
+    // 3. Tự động đẩy lên Google Drive (nếu người dùng đang bật chế độ Realtime - Debounce 5 giây tránh spam mạng)
+    if (typeof getSavedGDriveConfig === 'function' && getSavedGDriveConfig().syncMode === 'realtime') {
+        clearTimeout(window._gdAutoSyncDebounceTimer);
+        window._gdAutoSyncDebounceTimer = setTimeout(() => {
+            if (typeof pushBackupToGoogleDrive === 'function') {
+                pushBackupToGoogleDrive(true);
+            }
+        }, 5000);
     }
 }
 
