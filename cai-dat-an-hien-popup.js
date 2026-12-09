@@ -164,10 +164,7 @@ function renderPopupSettingsModalContent() {
                 <label class="flex items-center justify-between p-2.5 rounded-xl border ${rowBorder} cursor-pointer transition">
                     <div class="flex items-center gap-2.5">
                         <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSinglePopupInDraft('${item.id}', this.checked)" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
-                        <div>
-                            <div class="font-bold text-gray-100 text-xs">${item.name}</div>
-                            <div class="text-[10px] text-gray-500 font-mono">#${item.id}</div>
-                        </div>
+                        <div class="font-bold text-gray-100 text-xs">${item.name}</div>
                     </div>
                     <span class="px-2 py-0.5 rounded text-[10px] font-black ${isChecked ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-gray-800 text-gray-500 border border-gray-700'}">
                         ${isChecked ? 'CHO PHÉP HIỆN' : 'LUÔN ẨN'}
