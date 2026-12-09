@@ -17,7 +17,6 @@ function switchToMerchantManagementTab() {
     let subNavZone = document.getElementById('sub-navbar-container-zone');
     if (subNavZone) subNavZone.classList.add('hidden');
 
-    if (typeof applyMerchantPopupVisibility === 'function') applyMerchantPopupVisibility();
     if (typeof initMerchantViewport === 'function') initMerchantViewport();
     
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
@@ -25,8 +24,9 @@ function switchToMerchantManagementTab() {
         merchantPanel.classList.remove('hidden');
         if (typeof renderMerchantMainUI === 'function') renderMerchantMainUI();
     }
-    if (typeof syncMerchantTimerWidgetVisibility === 'function') {
-        syncMerchantTimerWidgetVisibility();
+
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine('merchant');
     }
 }
 
@@ -204,12 +204,14 @@ if (typeof window.refreshUserInterfaceLayout === 'function' && !window.refreshUs
             let subNavbar = document.getElementById('sub-navbar-container-zone');
             if (subNavbar) subNavbar.classList.add('hidden');
 
-            if (typeof applyMerchantPopupVisibility === 'function') applyMerchantPopupVisibility();
             merchantPanel.classList.remove('hidden');
             if (typeof renderMerchantMainUI === 'function') renderMerchantMainUI();
         } else {
             isMerchantTabActive = false;
-            if (typeof applyMerchantPopupVisibility === 'function') applyMerchantPopupVisibility();
+        }
+
+        if (typeof applyMasterFloatingPopupsEngine === 'function') {
+            applyMasterFloatingPopupsEngine();
         }
     };
     window.refreshUserInterfaceLayout.__merchantHooked = true;
