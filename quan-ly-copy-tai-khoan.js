@@ -24,7 +24,7 @@
         document.head.appendChild(styleEl);
     }
 
-    // 2. Lấy nhãn giờ thực tế hiện tại (VD: "2026-12-10_14")
+    // 2. Lấy nhãn giờ thực tế hiện tại (VD: "2026-12-10_01")
     function getCurrentHourKey() {
         let now = new Date();
         let y = now.getFullYear();
@@ -46,7 +46,7 @@
         return 'thaihu';
     }
 
-    // 4. Đọc & Ghi dữ liệu vĩnh viễn (Không bị ảnh hưởng bởi Reset Ngày)
+    // 4. Đọc & Ghi dữ liệu vĩnh viễn (Tách biệt hoàn toàn khỏi Reset Ngày)
     function loadTrackerStore() {
         try {
             let raw = localStorage.getItem(STORAGE_KEY);
@@ -62,14 +62,14 @@
         } catch (e) {}
     }
 
-    // 5. Đồng bộ trạng thái khi bước sang giờ mới (xh00)
+    // 5. Đồng bộ trạng thái khi đồng hồ bước sang giờ thực tế mới (xh00)
     function normalizeTabCopyState(tabState) {
         if (!tabState) return { cam: null, vangNhat: null };
         let currentHour = getCurrentHourKey();
 
-        // Nếu có nút Cam ở giờ cũ VÀ trước đó đã có nút Vàng Nhạt (tức đã bấm >= 2 acc trong giờ cũ)
-        // Khi qua giờ mới: nút Cam cũ hạ xuống Vàng Nhạt, nút Vàng Nhạt cũ tắt đi.
-        // Ngược lại, nếu chỉ có duy nhất 1 nút Cam (vangNhat === null): qua giờ mới VẪN GIỮ NGUYÊN CAM.
+        // Nếu nút Cam thuộc giờ cũ VÀ trước đó đã có nút Vàng Nhạt (đã copy >= 2 acc):
+        // Khi qua giờ mới xh00: nút Cam cũ lùi xuống Vàng Nhạt, nút Vàng Nhạt cũ tắt hẳn.
+        // Nếu chỉ có 1 nút Cam duy nhất (vangNhat === null): qua giờ mới VẪN GIỮ NGUYÊN MÀU CAM.
         if (tabState.cam && tabState.cam.hourKey !== currentHour) {
             if (tabState.vangNhat) {
                 tabState.vangNhat = {
@@ -90,17 +90,14 @@
         let currentHour = getCurrentHourKey();
 
         if (state.cam && state.cam.name === accountName) {
-            // Bấm lại chính nút đang Cam -> cập nhật lại giờ hiện tại, giữ nguyên Cam
             state.cam.hourKey = currentHour;
         } else {
-            // Nếu đang có nút Cam khác -> đẩy nút đó xuống làm Vàng Nhạt (nút Vàng Nhạt cũ tự động bị thay thế/tắt)
             if (state.cam && state.cam.name !== accountName) {
                 state.vangNhat = {
                     name: state.cam.name,
                     hourKey: state.cam.hourKey
                 };
             } else if (state.vangNhat && state.vangNhat.name === accountName) {
-                // Nếu bấm lại chính nút đang Vàng Nhạt -> nó lên Cam, xóa Vàng Nhạt
                 state.vangNhat = null;
             }
             state.cam = {
@@ -114,7 +111,7 @@
         refreshAllCopyButtonsHighlight();
     }
 
-    // 7. Trả về class màu sắc hiện tại của 1 tên tài khoản trong Tab
+    // 7. Lấy class màu đèn hiện tại cho 1 tên tài khoản trong Tab chính
     function getCopyButtonHighlightClass(accountName, tabKey) {
         if (!accountName) return '';
         let cleanName = String(accountName).trim();
@@ -129,7 +126,7 @@
         return '';
     }
 
-    // 8. Quét và cập nhật màu tất cả các nút Copy đang hiển thị trên màn hình
+    // 8. Quét và cập nhật màu tất cả các nút Copy đang hiển thị
     function refreshAllCopyButtonsHighlight() {
         let buttons = document.querySelectorAll('[data-global-copy-name]');
         buttons.forEach(function(btn) {
@@ -192,7 +189,7 @@
         }
     }
 
-    // 10. Bộ theo dõi chuyển giờ thực tế (Tự động đổi màu đúng khoảnh khắc xh00 mà không cần F5)
+    // 10. Bộ theo dõi chuyển giờ thực tế (Tự đổi màu đúng khoảnh khắc xh00 không cần F5)
     let lastCheckedHour = getCurrentHourKey();
     setInterval(function() {
         let nowHour = getCurrentHourKey();
@@ -205,6 +202,7 @@
     // Xuất các hàm ra toàn cục và ánh xạ tương thích với các tên hàm cũ
     window.globalCopyAccountName = globalCopyAccountName;
     window.copyLineupMemberName = function(name, event) { globalCopyAccountName(name, event, 'thaihu'); };
+    window.copyToClipboardTextSystem = function(name) { globalCopyAccountName(name, null); };
     window.getCopyButtonHighlightClass = getCopyButtonHighlightClass;
     window.refreshAllCopyButtonsHighlight = refreshAllCopyButtonsHighlight;
 })();
