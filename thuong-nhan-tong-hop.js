@@ -1,8 +1,8 @@
 // Tên file: thuong-nhan-tong-hop.js
 // Chức năng độc lập:
-//   1. Trải đều co dãn các tab Team Thương Nhân (giống Sát Thủ) + chèn tab "TỔNG HỢP" ở cuối cùng.
-//   2. Biến ô giờ (18h, 0h...) ở CẢ tab Team thường lẫn tab Tổng Hợp thành nút bấm check giờ hiện tại thủ công (giữ nguyên tính năng tự check khi bấm +1).
-//   3. Tab TỔNG HỢP: Lọc toàn bộ tài khoản chưa xong (0/3, 1/3, 2/3) từ tất cả các team.
+//   1. Trải đều co dãn các tab Team Thương Nhân (giống Sát Thủ) + thêm tab "TỔNG HỢP" ở cuối cùng.
+//   2. Biến ô giờ (18h, 0h...) ở cả tab Team thường lẫn tab Tổng Hợp thành nút bấm check giờ hiện tại thủ công (không cộng lượt).
+//   3. Tab TỔNG HỢP: Hiển thị toàn bộ tài khoản chưa xong (0/3, 1/3, 2/3) từ tất cả các team.
 //   4. Bật sắp xếp 2 chiều DUY NHẤT ở Tab Tổng Hợp (Tên TK xếp A-Z gom theo Team, Giờ Check, Tiến Độ).
 
 let isMerchantSummaryTabActive = false;
@@ -11,12 +11,11 @@ let merchantSummarySortState = {
     asc: true
 };
 
-// 1. HÀM TỰ ĐỘNG GẮN NÚT "TỔNG HỢP" & ÉP CO DÃN ĐỀU CÁC TAB TEAM THƯƠNG NHÂN
+// 1. Trải đều co dãn các tab Team & chèn nút TỔNG HỢP ở cuối cùng
 function injectMerchantSummaryTabButton() {
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
     if (!merchantPanel || merchantPanel.classList.contains('hidden')) return;
 
-    // Tìm thanh chứa các nút Team A, B, C... bên trong panel Thương Nhân
     let container = document.getElementById('merchant-sub-tabs-container') ||
                     document.getElementById('merchant-team-tabs-holder') ||
                     merchantPanel.querySelector('.flex.items-center.gap-1\\.5') ||
@@ -25,7 +24,6 @@ function injectMerchantSummaryTabButton() {
 
     if (!container) return;
 
-    // Trải đều co dãn (w-full flex) giống hệt bên tab Sát Thủ
     container.classList.remove('min-w-max', 'flex-wrap');
     container.classList.add('w-full', 'flex', 'items-center', 'gap-1.5');
     if (container.parentElement) {
@@ -33,7 +31,6 @@ function injectMerchantSummaryTabButton() {
         container.parentElement.classList.add('w-full');
     }
 
-    // Cho từng tab team A, B, C... co dãn đều (flex-1) và gắn sự kiện thoát tab Tổng Hợp khi click
     Array.from(container.children).forEach(btn => {
         if (btn.id === 'btn-merchant-summary-tab') return;
         btn.classList.add('flex-1', 'justify-center');
@@ -41,12 +38,15 @@ function injectMerchantSummaryTabButton() {
         if (!btn.__summaryHooked) {
             btn.addEventListener('click', () => {
                 isMerchantSummaryTabActive = false;
+                let theadRow = merchantPanel.querySelector('table thead tr');
+                if (theadRow && theadRow.__originalHtml) {
+                    theadRow.innerHTML = theadRow.__originalHtml;
+                }
                 injectMerchantSummaryTabButton();
             });
             btn.__summaryHooked = true;
         }
 
-        // Nếu đang đứng ở Tab Tổng Hợp thì tắt màu active của các team con
         if (isMerchantSummaryTabActive) {
             btn.className = btn.className
                 .replace(/bg-amber-500|bg-amber-600|text-gray-950|text-gray-900|text-white|border-amber-400/g, '')
@@ -54,7 +54,6 @@ function injectMerchantSummaryTabButton() {
         }
     });
 
-    // Tạo hoặc cập nhật nút TỔNG HỢP ở vị trí cuối cùng
     let sumBtn = document.getElementById('btn-merchant-summary-tab');
     if (!sumBtn) {
         sumBtn = document.createElement('button');
@@ -74,12 +73,13 @@ function injectMerchantSummaryTabButton() {
     sumBtn.innerHTML = `<i class="fa-solid fa-layer-group"></i> <span>TỔNG HỢP</span>`;
 }
 
-// 2. HÀM CHECK GIỜ HIỆN TẠI THỦ CÔNG (KHI BẤM TRỰC TIẾP VÀO Ô GIỜ 18h / 0h...)
+// 2. Check giờ hiện tại thủ công (bấm trực tiếp vào nút giờ 18h/0h mà không +1 tiến độ)
 function manualCheckMerchantTime(memberId) {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.members) return;
 
-    let now = typeof getNowGMT7 === 'function' ? getNowGMT7() : new Date();
-    let hourStr = now.getHours() + 'h';
+    let now = new Date();
+    let currentHour = now.getHours();
+    let hourStr = currentHour + 'h';
 
     let mem = systemDatabase.members[memberId];
     if (!mem && Array.isArray(systemDatabase.teams)) {
@@ -92,6 +92,7 @@ function manualCheckMerchantTime(memberId) {
     }
 
     if (mem) {
+        mem.merchantLastHour = currentHour;
         mem.merchantCheckTime = hourStr;
         mem.merchantCheckHour = hourStr;
         mem.merchantLastCheck = hourStr;
@@ -99,18 +100,21 @@ function manualCheckMerchantTime(memberId) {
 
         if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
         if (typeof triggerAutoSaveToFile === 'function') triggerAutoSaveToFile();
+        if (typeof logUserAction === 'function') {
+            logUserAction(`Check giờ thủ công Thương Nhân [ ${mem.name} ]: ${hourStr}`);
+        }
     }
 
     if (isMerchantSummaryTabActive) {
         renderMerchantSummaryTable();
-    } else if (typeof renderMerchantMainUI === 'function') {
-        renderMerchantMainUI();
     } else if (typeof renderMerchantTableBody === 'function') {
         renderMerchantTableBody();
+    } else if (typeof renderMerchantMainUI === 'function') {
+        renderMerchantMainUI();
     }
 }
 
-// 3. TỰ ĐỘNG BIẾN CÁC Ô GIỜ Ở TAB TEAM THƯỜNG THÀNH NÚT CHECK THỦ CÔNG (KHÔNG SỬA FILE CŨ)
+// 3. Biến các ô giờ ở tab Team thường thành nút bấm check thủ công
 function enhanceStandardTeamCheckTimeButtons() {
     if (isMerchantSummaryTabActive) return;
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
@@ -118,7 +122,6 @@ function enhanceStandardTeamCheckTimeButtons() {
 
     let rows = merchantPanel.querySelectorAll('tbody tr');
     rows.forEach(tr => {
-        // Tìm memberId từ các nút bấm có sẵn trên cùng hàng
         let actionBtn = tr.querySelector('[onclick*="changeMerchantProgress"], [onclick*="tapIncrementMerchantProgress"], [onclick*="toggleMerchantMemberLock"]');
         if (!actionBtn) return;
 
@@ -127,7 +130,6 @@ function enhanceStandardTeamCheckTimeButtons() {
         if (!idMatch) return;
         let memberId = idMatch[1];
 
-        // Tìm ô CHECK (cột thứ 4 chứa text dạng "18h", "0h"...)
         let cells = tr.querySelectorAll('td');
         if (cells.length >= 4) {
             let checkCell = cells[3];
@@ -146,14 +148,13 @@ function enhanceStandardTeamCheckTimeButtons() {
     });
 }
 
-// 4. MỞ TAB TỔNG HỢP
+// 4. Mở Tab Tổng Hợp & Đảo chiều sắp xếp 2 chiều
 function openMerchantSummaryTab() {
     isMerchantSummaryTabActive = true;
     injectMerchantSummaryTabButton();
     renderMerchantSummaryTable();
 }
 
-// 5. ĐẢO CHIỀU SẮP XẾP 2 CHIỀU Ở TAB TỔNG HỢP
 function toggleMerchantSummarySort(field) {
     if (merchantSummarySortState.field === field) {
         merchantSummarySortState.asc = !merchantSummarySortState.asc;
@@ -164,13 +165,13 @@ function toggleMerchantSummarySort(field) {
     renderMerchantSummaryTable();
 }
 
-function parseMerchantHourNum(str) {
-    if (!str) return -1;
-    let m = String(str).match(/(\d+)/);
+function parseMerchantHourNum(val) {
+    if (val === undefined || val === null || val === '') return -1;
+    let m = String(val).match(/(\d+)/);
     return m ? parseInt(m[1], 10) : -1;
 }
 
-// 6. VẼ BẢNG DỮ LIỆU TAB TỔNG HỢP
+// 5. Vẽ bảng Tab Tổng Hợp (toàn bộ TK chưa xong của tất cả Team + sắp xếp 2 chiều)
 function renderMerchantSummaryTable() {
     if (!isMerchantSummaryTabActive) return;
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
@@ -183,7 +184,6 @@ function renderMerchantSummaryTable() {
     let tbody = table.querySelector('tbody');
     if (!tbody) return;
 
-    // Lưu lại tiêu đề bảng gốc của tab team thường để khôi phục khi quay lại Team A, B, C...
     if (theadRow && !theadRow.__originalHtml) {
         theadRow.__originalHtml = theadRow.innerHTML;
     }
@@ -199,7 +199,7 @@ function renderMerchantSummaryTable() {
         theadRow.innerHTML = `
             <th class="p-2.5 w-14 text-center text-gray-400">TEAM</th>
             <th class="p-2.5 w-12 text-center">STT</th>
-            <th onclick="toggleMerchantSummarySort('team_name')" class="p-2.5 text-left cursor-pointer hover:text-amber-300 transition select-none" title="Sắp xếp A-Z theo từng Team">
+            <th onclick="toggleMerchantSummarySort('team_name')" class="p-2.5 text-left cursor-pointer hover:text-amber-300 transition select-none" title="Sắp xếp 2 chiều chữ cái theo từng Team">
                 TÊN TÀI KHOẢN ${getSortIcon('team_name')}
             </th>
             <th onclick="toggleMerchantSummarySort('time')" class="p-2.5 w-24 text-center cursor-pointer hover:text-amber-300 transition select-none" title="Sắp xếp 2 chiều theo giờ Check">
@@ -214,7 +214,6 @@ function renderMerchantSummaryTable() {
         `;
     }
 
-    // Lấy danh sách Data Teams (A, B, C, D, E, G, H, L, I...)
     let dataTeams = (systemDatabase.teams || []).filter(t => t.type === 'data' || !t.type);
     let incompleteList = [];
 
@@ -226,10 +225,14 @@ function renderMerchantSummaryTable() {
             let mem = (systemDatabase.members && systemDatabase.members[mId]) ||
                       (team.members && team.members.find(m => m.id === mId));
             if (!mem || !mem.name || mem.name.trim() === '') return;
-            if (mem.isLocked || mem.merchantLocked) return; // Bỏ qua acc bị khóa
+            if (mem.isLocked || mem.merchantLocked) return;
 
             let runs = parseInt(mem.merchantRuns) || 0;
-            if (runs < 3) { // Chỉ lấy tài khoản chưa xong (0/3, 1/3, 2/3)
+            if (runs < 3) {
+                let rawHour = (mem.merchantLastHour !== undefined && mem.merchantLastHour !== null && mem.merchantLastHour !== '')
+                    ? (String(mem.merchantLastHour).endsWith('h') ? mem.merchantLastHour : mem.merchantLastHour + 'h')
+                    : (mem.merchantCheckTime || mem.merchantCheckHour || mem.merchantLastCheck || '0h');
+
                 incompleteList.push({
                     memberId: mem.id || mId,
                     teamId: team.id,
@@ -237,17 +240,15 @@ function renderMerchantSummaryTable() {
                     teamLabel: teamLabel,
                     member: mem,
                     runs: runs,
-                    checkStr: mem.merchantCheckTime || mem.merchantCheckHour || mem.merchantLastCheck || '0h'
+                    checkStr: rawHour
                 });
             }
         });
     });
 
-    // Sắp xếp 2 chiều theo đúng quy tắc
     let dir = merchantSummarySortState.asc ? 1 : -1;
     incompleteList.sort((a, b) => {
         if (merchantSummarySortState.field === 'team_name') {
-            // Ưu tiên gom theo từng Team (A -> B -> C...) trước, sau đó mới xếp chữ cái tên TK trong từng Team
             if (a.teamIndex !== b.teamIndex) {
                 return (a.teamIndex - b.teamIndex) * dir;
             }
@@ -347,7 +348,6 @@ function renderMerchantSummaryTable() {
     }).join('');
 }
 
-// 7. HOOK VÀO HÀM CHỌN TEAM CỦA HỆ THỐNG ĐỂ KHÔI PHỤC TIÊU ĐỀ BẢNG KHI RỜI TAB TỔNG HỢP
 if (typeof window.selectMerchantTeam === 'function' && !window.selectMerchantTeam.__summaryHooked) {
     let origSelectTeam = window.selectMerchantTeam;
     window.selectMerchantTeam = function (teamId) {
@@ -363,7 +363,6 @@ if (typeof window.selectMerchantTeam === 'function' && !window.selectMerchantTea
     window.selectMerchantTeam.__summaryHooked = true;
 }
 
-// 8. ĐỒNG BỘ LIÊN TỤC KHI TAB THƯƠNG NHÂN ĐANG MỞ
 setInterval(() => {
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
     if (merchantPanel && !merchantPanel.classList.contains('hidden')) {
