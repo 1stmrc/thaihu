@@ -165,7 +165,7 @@
     <script src="tu-dong-luu-file.js"></script>
 
     <!-- 1. NẠP THÀNH PHẦN COMPONENT TĨNH & QUẢN LÝ POPUP ĐỘC LẬP -->
-    <!-- HỆ THỐNG QUẢN LÝ ẨN/HIỆN POPUP ĐỘC LẬP -->
+    <!-- HỆ THỐNG QUẢN LÝ ẨN/HIỆN POPUP ĐỘC LẬP (5 MODULE TÁCH BIỆT) -->
     <script src="danh-sach-popup-he-thong.js"></script>
     <script src="bo-nho-ma-tran-popup.js"></script>
     <script src="cum-nut-an-hien-popup.js"></script>
@@ -185,12 +185,13 @@
     <!-- 2. HỆ THỐNG ENGINE ĐIỀU KHIỂN LOGIC & BỘ NHỚ LÕI -->
     <script src="eventManager.js"></script>
     <script src="du-lieu-goc.js"></script>
-    <!-- QUẢN LÝ BỘ NHỚ ĐỆM, SNAPSHOT, RESET & XUẤT NHẬP DỮ LIỆU -->
+    <!-- QUẢN LÝ BỘ NHỚ ĐỆM, SNAPSHOT, RESET & XUẤT NHẬP DỮ LIỆU (4 MODULE CON -> GỌI VỀ kho-luu-tru.js) -->
     <script src="bo-nho-snapshot-ngay.js"></script>
     <script src="bo-nho-khoi-tao-he-thong.js"></script>
     <script src="bo-nho-reset-ngay-toan-dien.js"></script>
     <script src="bo-nho-xuat-nhap-json.js"></script>
     <script src="kho-luu-tru.js"></script>
+
     <script src="tinh-toan-tai-chinh.js"></script>
     <script src="xu-ly-luot-bot.js"></script>
     <script src="bang-du-lieu-goc.js"></script>
@@ -203,6 +204,7 @@
     <script src="giao-dien-thanh-bam-gio-chan-bang.js"></script>
     <script src="giao-dien-dashboard-thong-ke.js"></script>
     <script src="sao-chep-doi-hinh.js"></script>
+    <!-- CỤM BẢNG ĐỘI HÌNH XẾP (5 MODULE CON -> GỌI VỀ bang-doi-hinh-xep.js) -->
     <script src="doi-hinh-sao-chep-ten.js"></script>
     <script src="doi-hinh-thanh-bam-gio.js"></script>
     <script src="doi-hinh-thanh-toan-ve.js"></script>
@@ -210,10 +212,17 @@
     <script src="doi-hinh-giao-dien-bang.js"></script>
     <script src="bang-doi-hinh-xep.js"></script>
 
-    <!-- 4. GIAO DIỆN CÀI ĐẶT & THÁI HƯ -->
+    <!-- 4. GIAO DIỆN CÀI ĐẶT HỆ THỐNG & THÁI HƯ -->
     <script src="giao-dien-thai-hu.js"></script>
+    <!-- CỤM CÀI ĐẶT HỆ THỐNG (6 MODULE CHỨC NĂNG -> GỌI VỀ FILE TỔNG giao-dien-cai-dat.js) -->
     <script src="giao-dien-cai-dat-mon-phai.js"></script>
+    <script src="cai-dat-moc-luot.js"></script>
+    <script src="cai-dat-mau-doi-hinh.js"></script>
+    <script src="cai-dat-su-kien.js"></script>
+    <script src="cai-dat-ai.js"></script>
+    <script src="cai-dat-google-drive.js"></script>
     <script src="giao-dien-cai-dat.js"></script>
+
     <script src="quan-ly-nhat-ky-cap-nhat.js"></script>
     <script src="deo-dashboard.js"></script>
     <script src="giao-dien-doai.js"></script>
@@ -275,6 +284,20 @@
     <script src="sat-thu-toa-do-khung.js"></script>
     <script src="sat-thu-giao-dien-popup.js"></script>
     <script src="sat-thu-dieu-khien-hien-thi.js"></script>
+
+    <!-- KHỞI TẠO GIAO DIỆN ĐỘNG SAU KHI DOM SẴN SÀNG -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof injectHeaderComponent === 'function') injectHeaderComponent();
+            if (typeof injectMainTabsComponent === 'function') injectMainTabsComponent();
+            if (typeof injectDeoCardComponent === 'function') injectDeoCardComponent();
+            if (typeof injectProfitCardComponent === 'function') injectProfitCardComponent();
+            if (typeof injectSettingsModalComponent === 'function') injectSettingsModalComponent();
+            if (typeof applyMasterFloatingPopupsEngine === 'function') applyMasterFloatingPopupsEngine();
+        });
+    </script>
+</body>
+</html>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             if (typeof injectHeaderComponent === 'function') injectHeaderComponent();
