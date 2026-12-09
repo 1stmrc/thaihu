@@ -1,5 +1,5 @@
 // Tên file: giao-dien-cai-dat.js
-// Chức năng: Điều phối Cài Đặt Hệ Thống - Mốc lượt, Môn phái, Màu đội hình và Đồng bộ sự kiện với EventManager.
+// Chức năng: Điều phối Cài Đặt Hệ Thống - Mốc lượt, Môn phái, Màu đội hình, Sự kiện, Cài đặt AI và Google Drive.
 // Con của file: index.html
 
 let currentActiveSettingsTabId = 'modal-tab-runs';
@@ -58,7 +58,8 @@ function renderEventsHistoryUI() {
     }
 
     let data = EventManager.getData();
-    let activeId = data.activeId;
+    let eventsList = data.list || data.events || [];
+    let activeId = data.activeId || data.activeEventId;
 
     let now = new Date();
     let utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -68,12 +69,12 @@ function renderEventsHistoryUI() {
     let curDay = String(gmt7Time.getDate()).padStart(2, '0');
     let todayStr = curYear + '-' + curMonth + '-' + curDay;
 
-    if (!data.list || data.list.length === 0) {
+    if (!eventsList || eventsList.length === 0) {
         container.innerHTML = `<div class="text-gray-500 text-center py-4 italic">Chưa có lịch sử sự kiện nào.</div>`;
         return;
     }
 
-    container.innerHTML = data.list.map(ev => {
+    container.innerHTML = eventsList.map(ev => {
         let isCurrent = ev.id === activeId;
         let isExpired = todayStr > ev.endDate;
         let isIncoming = todayStr < ev.startDate;
@@ -134,12 +135,16 @@ function switchModalTab(tabId) {
     if (activeView) activeView.classList.remove('hidden');
     
     document.querySelectorAll('[id^="btn-modal-tab-"]').forEach(btn => {
-        btn.className = "flex-1 py-1.5 text-gray-400 cursor-pointer text-center font-bold text-xs hover:text-amber-300 transition";
+        btn.className = "px-2.5 py-1.5 text-gray-400 cursor-pointer text-center font-bold text-xs hover:text-amber-300 transition shrink-0 whitespace-nowrap";
     });
     
     let activeBtn = document.getElementById('btn-' + cleanId);
     if (activeBtn) {
-        activeBtn.className = "flex-1 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center font-bold text-xs";
+        let activeColorClass = "text-amber-400 border-amber-500";
+        if (cleanId === 'modal-tab-ai') activeColorClass = "text-cyan-400 border-cyan-500";
+        if (cleanId === 'modal-tab-gdrive') activeColorClass = "text-emerald-400 border-emerald-500";
+
+        activeBtn.className = `px-2.5 py-1.5 ${activeColorClass} border-b-2 cursor-pointer text-center font-bold text-xs shrink-0 whitespace-nowrap`;
     }
     
     if (cleanId === 'modal-tab-runs') { renderModalMembersConfigRows(); }
@@ -148,6 +153,12 @@ function switchModalTab(tabId) {
     }
     if (cleanId === 'modal-tab-colors') { renderModalTeamColorsConfig(); }
     if (cleanId === 'modal-tab-event') { syncEventDataFromManager(); }
+    if (cleanId === 'modal-tab-ai') {
+        if (typeof renderModalTabAISettings === 'function') renderModalTabAISettings();
+    }
+    if (cleanId === 'modal-tab-gdrive') {
+        if (typeof renderModalTabGDriveSettings === 'function') renderModalTabGDriveSettings();
+    }
 }
 
 function commitModalMaxRunBoundSettings() { 
@@ -220,6 +231,20 @@ function commitModalMaxRunBoundSettings() {
             systemDatabase.customColors[teamKeyName] = select.value;
         }); 
         noticeText = `Đã lưu cấu hình Màu Đội Hình.`;
+    }
+    else if (currentActiveSettingsTabId === 'modal-tab-ai') {
+        if (typeof saveAIConfigSettings === 'function') {
+            saveAIConfigSettings();
+            closeSettingsModal();
+            return;
+        }
+    }
+    else if (currentActiveSettingsTabId === 'modal-tab-gdrive') {
+        if (typeof saveGDriveConfigSettings === 'function') {
+            saveGDriveConfigSettings();
+            closeSettingsModal();
+            return;
+        }
     }
 
     closeSettingsModal(); 
