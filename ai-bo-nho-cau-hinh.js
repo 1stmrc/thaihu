@@ -1,9 +1,9 @@
 // Tên file: ai-bo-nho-cau-hinh.js
 // Chức năng duy nhất: Lưu trữ, đọc cấu hình Google Gemini AI & quản lý bản đồ luật chơi mặc định của Web.
 
-const AI_CONFIG_STORAGE_KEY = 'THAIHU_AI_CONFIG_V1';
+window.AI_CONFIG_STORAGE_KEY = 'THAIHU_AI_CONFIG_V1';
 
-const DEFAULT_WEB_SYSTEM_RULES = [
+window.DEFAULT_WEB_SYSTEM_RULES = [
     "Bạn là trợ lý phân tích dữ liệu chuyên sâu của hệ thống Quản Lý Võ Lâm 2 (gồm 3 phân hệ: Thái Hư, Thương Nhân, Sát Thủ).",
     "LUẬT CHƠI & CÔNG THỨC CỐT LÕI CỦA WEB:",
     "1. Thái Hư: Lượt 1 miễn phí nhận 24 Nguyên Liệu (NL). Lượt 2 và Lượt 3 tốn 1 Vé (hoặc 50 Ngân Phiếu) mỗi lượt, nhận +48 NL/lượt. Nếu tài khoản đi đủ mốc tối đa (Max 2 hoặc Max 3 lượt) và không bị thất bại thì được Hoàn Vàng cố định (mặc định 16v/acc). Lợi nhuận = (Tổng NL * Giá NL) + Hoàn Vàng - (Số Vé tốn * Giá Vé).",
@@ -15,14 +15,14 @@ const DEFAULT_WEB_SYSTEM_RULES = [
 
 function getSavedAIConfig() {
     try {
-        const raw = localStorage.getItem(AI_CONFIG_STORAGE_KEY);
+        const raw = localStorage.getItem(window.AI_CONFIG_STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
             return {
                 apiKey: parsed.apiKey || '',
                 temperature: parsed.temperature || '0.2',
                 autoAnalyze: !!parsed.autoAnalyze,
-                systemPrompt: parsed.systemPrompt || DEFAULT_WEB_SYSTEM_RULES
+                systemPrompt: parsed.systemPrompt || window.DEFAULT_WEB_SYSTEM_RULES
             };
         }
     } catch (e) {}
@@ -30,14 +30,13 @@ function getSavedAIConfig() {
         apiKey: '',
         temperature: '0.2',
         autoAnalyze: false,
-        systemPrompt: DEFAULT_WEB_SYSTEM_RULES
+        systemPrompt: window.DEFAULT_WEB_SYSTEM_RULES
     };
 }
 
 function saveAIConfigToStorage(configData) {
-    localStorage.setItem(AI_CONFIG_STORAGE_KEY, JSON.stringify(configData));
+    localStorage.setItem(window.AI_CONFIG_STORAGE_KEY, JSON.stringify(configData));
 }
 
-window.DEFAULT_WEB_SYSTEM_RULES = DEFAULT_WEB_SYSTEM_RULES;
 window.getSavedAIConfig = getSavedAIConfig;
 window.saveAIConfigToStorage = saveAIConfigToStorage;
