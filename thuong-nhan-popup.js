@@ -1,28 +1,6 @@
 // Tên file: thuong-nhan-popup.js
-// Chức năng: Hiển thị Popup thu nhập Thương Nhân, xử lý nút gạt Bỏ Hoàn, ẩn/hiện popup đồng bộ Header.
-
-function applyMerchantPopupVisibility() {
-    let profitContainer = document.getElementById('floating-bubble-profit-container');
-    let deoContainer = document.getElementById('floating-bubble-deo-container');
-    let isAllPopupsHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
-
-    if (isAllPopupsHidden) {
-        if (deoContainer) deoContainer.classList.add('hidden');
-        if (profitContainer) profitContainer.classList.add('hidden');
-        if (typeof applyAllFloatingPopupsVisibility === 'function') {
-            applyAllFloatingPopupsVisibility(true);
-        }
-        return;
-    }
-
-    if (typeof isMerchantTabActive !== 'undefined' && isMerchantTabActive) {
-        if (deoContainer) deoContainer.classList.add('hidden');
-        if (profitContainer) profitContainer.classList.remove('hidden');
-    } else {
-        if (deoContainer) deoContainer.classList.remove('hidden');
-        if (profitContainer) profitContainer.classList.remove('hidden');
-    }
-}
+// Chức năng: Hiển thị Popup thu nhập Thương Nhân, xử lý nút gạt Bỏ Hoàn và đồng bộ tỷ giá VNĐ thời gian thực.
+// Con của file: index.html
 
 function renderMerchantCardModal() {
     let holder = document.getElementById('injection-merchant-card-holder');
@@ -31,8 +9,7 @@ function renderMerchantCardModal() {
     let stats = calculateMerchantMetricsData();
 
     let existingCard = document.getElementById('floating-merchant-card');
-    let isAllPopupsHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
-    let isHidden = isAllPopupsHidden ? true : (existingCard ? existingCard.classList.contains('hidden') : true);
+    let isHidden = existingCard ? existingCard.classList.contains('hidden') : true;
 
     holder.innerHTML = `
         <div id="floating-merchant-card" onclick="event.stopPropagation()" class="${isHidden ? 'hidden' : ''} w-[345px] bg-gray-900 border border-amber-500 rounded-2xl p-4 shadow-2xl flex flex-col gap-3 text-xs">
@@ -116,7 +93,6 @@ function setupGoldRateLiveSync() {
     }
 }
 
-window.applyMerchantPopupVisibility = applyMerchantPopupVisibility;
 window.renderMerchantCardModal = renderMerchantCardModal;
 window.toggleMerchantExcludeRefundState = toggleMerchantExcludeRefundState;
 window.toggleFloatingMerchantCard = toggleFloatingMerchantCard;
