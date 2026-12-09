@@ -1,22 +1,20 @@
 // Tên file: khung-nhap-bien-so.js
-// Chức năng: Ép chia đôi Header 50/50, bảo vệ bộ nhớ bền vững (khóa ưu tiên localStorage), tích hợp nút mũi tên sổ/gập (Collapse/Expand) tối ưu màn hình phụ, hiển thị cụm nút liền khối [Ẩn/Hiện Popup | ⚙️] từ hệ thống điều khiển độc lập, nút [Bật Auto-Save] liên kết file trực tiếp, liên kết Reset Ngày toàn diện (Thái Hư + Thương Nhân + Sát Thủ) và chống đá văng tab.
+// Chức năng: Render giao diện khung Header 50/50 và gọi các module chức năng con về hoạt động.
 // Con của file: index.html (Được nạp trực tiếp vào thẻ div #injection-header-container trong index.html).
 
-/* ==========================================================================
-   KHỐI 1: KHỞI TẠO VÀ RENDER HEADER (HỖ TRỢ THU GỌN VÀ BẢO TOÀN DỮ LIỆU)
-   ========================================================================== */
 function injectHeaderComponent() {
     let container = document.getElementById('injection-header-container');
     if (!container) return;
 
-    // 1. ĐỌC ƯU TIÊN TỪ LOCALSTORAGE TRƯỚC HẾT
-    let savedMatPrice = localStorage.getItem('HEADER_MAT_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.materialPrice ? systemDatabase.materialPrice : "0.25");
-    let savedGoldRate = localStorage.getItem('HEADER_GOLD_RATE') || (typeof systemDatabase !== 'undefined' && systemDatabase.goldRate ? systemDatabase.goldRate : "155.000");
-    let savedTicketPrice = localStorage.getItem('HEADER_TICKET_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.ticketPrice ? systemDatabase.ticketPrice : "24");
-    let savedRefundPrice = localStorage.getItem('HEADER_REFUND_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.refundPrice ? systemDatabase.refundPrice : "16");
+    // 1. GỌI MODULE LẤY DỮ LIỆU ĐÃ LƯU
+    let config = (typeof getSavedHeaderConfigValues === 'function')
+        ? getSavedHeaderConfigValues()
+        : { matPrice: "0.25", goldRate: "155.000", ticketPrice: "24", refundPrice: "16" };
 
-    // 2. ĐỌC TRẠNG THÁI GẬP/MỞ HEADER
-    let isCollapsed = localStorage.getItem('HEADER_COLLAPSED_STATE') === 'true';
+    // 2. GỌI MODULE KIỂM TRA TRẠNG THÁI GẬP/MỞ
+    let isCollapsed = (typeof isHeaderCollapsedState === 'function')
+        ? isHeaderCollapsedState()
+        : (localStorage.getItem('HEADER_COLLAPSED_STATE') === 'true');
 
     // 3. LẤY HTML CỤM NÚT LIỀN KHỐI [ẨN/HIỆN POPUP | ⚙️] TỪ FILE ĐỘC LẬP
     let popupSplitControlHTML = (typeof buildPopupSplitControlButtonHTML === 'function')
@@ -33,6 +31,7 @@ function injectHeaderComponent() {
             </div>
         `;
 
+    // 4. RENDER GIAO DIỆN HEADER
     container.innerHTML = `
         <header class="shrink-0 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-xl shadow-xl mb-2.5 z-10 select-none transition-all duration-200">
             
@@ -42,7 +41,7 @@ function injectHeaderComponent() {
                     <i class="fa-solid fa-sliders text-amber-400 text-xs"></i>
                     <span class="text-gray-300 font-bold text-xs uppercase tracking-wide">CẤU HÌNH BIẾN SỐ &amp; HỆ THỐNG</span>
                     <span id="header-mini-status-preview" class="text-[11px] text-gray-400 font-mono ${isCollapsed ? 'inline-block' : 'hidden'}">
-                        (Giá NL: <b class="text-yellow-400">${savedMatPrice}</b> | 1K Vàng: <b class="text-green-400">${savedGoldRate}</b> | Vé: <b class="text-red-400">${savedTicketPrice}</b>)
+                        (Giá NL: <b class="text-yellow-400">${config.matPrice}</b> | 1K Vàng: <b class="text-green-400">${config.goldRate}</b> | Vé: <b class="text-red-400">${config.ticketPrice}</b>)
                     </span>
                 </div>
 
@@ -67,24 +66,24 @@ function injectHeaderComponent() {
                     <div class="flex items-center gap-2">
                         <div class="flex items-center justify-between flex-1">
                             <span class="text-gray-400 font-bold text-xs shrink-0">Giá NL:</span>
-                            <input id="input-material-price" type="number" step="0.01" value="${savedMatPrice}" class="w-14 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-yellow-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
+                            <input id="input-material-price" type="number" step="0.01" value="${config.matPrice}" class="w-14 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-yellow-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
                         </div>
                         <div class="w-px h-4 bg-gray-800"></div>
                         <div class="flex items-center justify-between flex-1">
                             <span class="text-gray-400 font-bold text-xs shrink-0">1K Vàng:</span>
-                            <input id="input-gold-rate" type="text" value="${savedGoldRate}" class="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-green-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
+                            <input id="input-gold-rate" type="text" value="${config.goldRate}" class="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-green-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
                         </div>
                     </div>
                     <!-- Dòng 2 -->
                     <div class="flex items-center gap-2">
                         <div class="flex items-center justify-between flex-1">
                             <span class="text-gray-400 font-bold text-xs shrink-0">Vé (V):</span>
-                            <input id="input-ticket-price" type="number" value="${savedTicketPrice}" class="w-14 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-red-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
+                            <input id="input-ticket-price" type="number" value="${config.ticketPrice}" class="w-14 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-red-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
                         </div>
                         <div class="w-px h-3 bg-gray-800"></div>
                         <div class="flex items-center justify-between flex-1">
                             <span class="text-gray-400 font-bold text-xs shrink-0">Hoàn:</span>
-                            <input id="input-refund-price" type="number" value="${savedRefundPrice}" class="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-orange-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
+                            <input id="input-refund-price" type="number" value="${config.refundPrice}" class="w-20 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-orange-400 font-bold focus:outline-none focus:border-blue-500 text-center text-xs">
                         </div>
                     </div>
                 </div>
@@ -119,259 +118,16 @@ function injectHeaderComponent() {
                             <input type="file" id="import-state-file-controller" class="hidden" accept=".json" onclick="this.value=null" onchange="handleImportWithLog(event)">
                         </label>
                     </div>
-
                 </div>
 
             </div>
         </header>
     `;
 
-    // GẮN LISTENER TRỰC TIẾP ĐỂ LƯU TỨC THÌ & ĐỒNG BỘ HỆ THỐNG POPUP ĐỘC LẬP
-    attachHeaderInputAutoSaveListeners();
-    syncSavedHeaderDataIntoSystem();
-    if (typeof applyMasterFloatingPopupsEngine === 'function') {
-        applyMasterFloatingPopupsEngine();
-    }
+    // 5. KÍCH HOẠT CÁC MODULE CON SAU KHI DỰNG XONG DOM
+    if (typeof attachHeaderInputAutoSaveListeners === 'function') attachHeaderInputAutoSaveListeners();
+    if (typeof syncSavedHeaderDataIntoSystem === 'function') syncSavedHeaderDataIntoSystem();
+    if (typeof applyMasterFloatingPopupsEngine === 'function') applyMasterFloatingPopupsEngine();
 }
 
-/* ==========================================================================
-   KHỐI 2: HÀM ĐIỀU KHIỂN THU GỌN / MỞ RỘNG HEADER
-   ========================================================================== */
-function toggleHeaderCollapseState() {
-    let contentWrapper = document.getElementById('header-main-collapsible-wrapper');
-    let toggleBtnText = document.getElementById('header-toggle-button-text');
-    let toggleIcon = document.getElementById('header-toggle-icon');
-    let preview = document.getElementById('header-mini-status-preview');
-
-    if (!contentWrapper || !toggleBtnText || !toggleIcon) return;
-
-    let isHidden = contentWrapper.classList.toggle('hidden');
-    if (!isHidden) {
-        contentWrapper.classList.add('flex');
-    } else {
-        contentWrapper.classList.remove('flex');
-    }
-
-    if (isHidden) {
-        toggleBtnText.textContent = "Mở Rộng";
-        toggleIcon.className = "fa-solid fa-chevron-down text-cyan-400";
-        if (preview) preview.classList.remove('hidden');
-        localStorage.setItem('HEADER_COLLAPSED_STATE', 'true');
-    } else {
-        toggleBtnText.textContent = "Thu Gọn";
-        toggleIcon.className = "fa-solid fa-chevron-up text-cyan-400";
-        if (preview) preview.classList.add('hidden');
-        localStorage.setItem('HEADER_COLLAPSED_STATE', 'false');
-    }
-}
-
-/* ==========================================================================
-   KHỐI 3: TỰ ĐỘNG BẮT SỰ KIỆN VÀ LƯU VÀO LOCALSTORAGE
-   ========================================================================== */
-function attachHeaderInputAutoSaveListeners() {
-    let matEl = document.getElementById('input-material-price');
-    let goldEl = document.getElementById('input-gold-rate');
-    let ticketEl = document.getElementById('input-ticket-price');
-    let refundEl = document.getElementById('input-refund-price');
-
-    const handleUpdate = () => {
-        saveHeaderInputsState();
-        if (typeof calculateRealtimeProfits === 'function') calculateRealtimeProfits();
-        if (typeof runActivitiesComparisonCalculation === 'function') runActivitiesComparisonCalculation();
-    };
-
-    if (matEl) {
-        matEl.addEventListener('input', handleUpdate);
-        matEl.addEventListener('change', () => handleHeaderInputChangeWithLog('Giá Nguyên Liệu', matEl.value));
-    }
-    if (goldEl) {
-        goldEl.addEventListener('input', () => {
-            if (typeof formatVNDInput === 'function') formatVNDInput(goldEl);
-            handleUpdate();
-        });
-        goldEl.addEventListener('change', () => handleHeaderInputChangeWithLog('Tỷ Giá 1K Vàng', goldEl.value));
-    }
-    if (ticketEl) {
-        ticketEl.addEventListener('input', handleUpdate);
-        ticketEl.addEventListener('change', () => handleHeaderInputChangeWithLog('Giá Vé', ticketEl.value));
-    }
-    if (refundEl) {
-        refundEl.addEventListener('input', handleUpdate);
-        refundEl.addEventListener('change', () => handleHeaderInputChangeWithLog('Tiền Hoàn Vàng', refundEl.value));
-    }
-}
-
-function saveHeaderInputsState() {
-    let matEl = document.getElementById('input-material-price');
-    let goldEl = document.getElementById('input-gold-rate');
-    let ticketEl = document.getElementById('input-ticket-price');
-    let refundEl = document.getElementById('input-refund-price');
-
-    if (matEl && matEl.value !== "") {
-        localStorage.setItem('HEADER_MAT_PRICE', matEl.value);
-        if (typeof systemDatabase !== 'undefined') systemDatabase.materialPrice = matEl.value;
-    }
-    if (goldEl && goldEl.value !== "") {
-        localStorage.setItem('HEADER_GOLD_RATE', goldEl.value);
-        if (typeof systemDatabase !== 'undefined') systemDatabase.goldRate = goldEl.value;
-    }
-    if (ticketEl && ticketEl.value !== "") {
-        localStorage.setItem('HEADER_TICKET_PRICE', ticketEl.value);
-        if (typeof systemDatabase !== 'undefined') systemDatabase.ticketPrice = ticketEl.value;
-    }
-    if (refundEl && refundEl.value !== "") {
-        localStorage.setItem('HEADER_REFUND_PRICE', refundEl.value);
-        if (typeof systemDatabase !== 'undefined') systemDatabase.refundPrice = refundEl.value;
-    }
-}
-
-function syncSavedHeaderDataIntoSystem() {
-    let sMat = localStorage.getItem('HEADER_MAT_PRICE');
-    let sGold = localStorage.getItem('HEADER_GOLD_RATE');
-    let sTicket = localStorage.getItem('HEADER_TICKET_PRICE');
-    let sRefund = localStorage.getItem('HEADER_REFUND_PRICE');
-
-    let matEl = document.getElementById('input-material-price');
-    let goldEl = document.getElementById('input-gold-rate');
-    let ticketEl = document.getElementById('input-ticket-price');
-    let refundEl = document.getElementById('input-refund-price');
-
-    if (sMat && matEl) matEl.value = sMat;
-    if (sGold && goldEl) goldEl.value = sGold;
-    if (sTicket && ticketEl) ticketEl.value = sTicket;
-    if (sRefund && refundEl) refundEl.value = sRefund;
-
-    if (typeof systemDatabase !== 'undefined') {
-        if (sMat) systemDatabase.materialPrice = sMat;
-        if (sGold) systemDatabase.goldRate = sGold;
-        if (sTicket) systemDatabase.ticketPrice = sTicket;
-        if (sRefund) systemDatabase.refundPrice = sRefund;
-    }
-}
-
-window.addEventListener('load', () => {
-    setTimeout(syncSavedHeaderDataIntoSystem, 50);
-});
-
-/* ==========================================================================
-   KHỐI 4: CÁC HÀM HOOK GHI LOG & ĐIỀU KHIỂN HEADER
-   ========================================================================== */
-function handleHeaderInputChangeWithLog(label, value) {
-    saveHeaderInputsState();
-    if (typeof logUserAction === 'function') {
-        logUserAction(`Đã thay đổi ${label}: ${value}`);
-    }
-}
-
-function handleResetToDefaultWithLog() {
-    localStorage.removeItem('HEADER_MAT_PRICE');
-    localStorage.removeItem('HEADER_GOLD_RATE');
-    localStorage.removeItem('HEADER_TICKET_PRICE');
-    localStorage.removeItem('HEADER_REFUND_PRICE');
-    if (typeof resetToHardcodedDefault === 'function') resetToHardcodedDefault();
-    if (typeof logUserAction === 'function') logUserAction("Đã khôi phục về Cấu Hình Gốc mặc định");
-}
-
-function handleSaveTemplateWithLog() {
-    saveHeaderInputsState();
-    if (typeof saveCurrentAsDefaultTemplate === 'function') saveCurrentAsDefaultTemplate();
-    if (typeof logUserAction === 'function') logUserAction("Đã lưu trạng thái hiện tại làm Mẫu Mặc Định");
-}
-
-function handlePresetSelectChangeWithLog(selectEl) {
-    if (typeof loadSelectedPresetStrategyPipeline === 'function') loadSelectedPresetStrategyPipeline();
-    if (selectEl && selectEl.value && typeof logUserAction === 'function') {
-        logUserAction(`Đã nạp Sơ đồ chiến thuật: [ ${selectEl.options[selectEl.selectedIndex].text} ]`);
-    }
-}
-
-function handleSavePresetWithLog() {
-    if (typeof saveCurrentLineupsAsPreset === 'function') saveCurrentLineupsAsPreset();
-    if (typeof logUserAction === 'function') logUserAction("Đã lưu Sơ đồ chiến thuật mới");
-}
-
-function handleDeletePresetWithLog() {
-    let selectEl = document.getElementById('preset-combo-selector');
-    let presetName = selectEl && selectEl.selectedIndex >= 0 ? selectEl.options[selectEl.selectedIndex].text : "";
-    if (typeof deleteCurrentSelectedPreset === 'function') deleteCurrentSelectedPreset();
-    if (presetName && typeof logUserAction === 'function') logUserAction(`Đã xóa Sơ đồ chiến thuật: [ ${presetName} ]`);
-}
-
-function handleExportWithLog() {
-    saveHeaderInputsState();
-    if (typeof exportFullConfigurationState === 'function') exportFullConfigurationState();
-    if (typeof logUserAction === 'function') logUserAction("Đã Xuất File cấu hình hệ thống (.json)");
-}
-
-function handleImportWithLog(event) {
-    if (typeof importFullConfigurationState === 'function') importFullConfigurationState(event);
-    if (typeof logUserAction === 'function') logUserAction("Đã Nạp File cấu hình thành công");
-}
-
-/* ==========================================================================
-   KHỐI 5: ĐIỀU KHIỂN RESET NGÀY TOÀN DIỆN (CHỐNG VĂNG TAB & RESET SÁT THỦ)
-   ========================================================================== */
-function executeDailyResetPipeline() {
-    if (!confirm("Xác nhận RESET toàn bộ tiến độ ngày hôm nay (Bao gồm Thái Hư, Thương Nhân và Sát Thủ)?")) {
-        return;
-    }
-
-    if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
-
-    if (typeof systemDatabase !== 'undefined' && systemDatabase.members) {
-        Object.keys(systemDatabase.members).forEach(id => {
-            let m = systemDatabase.members[id];
-            if (!m) return;
-
-            // 1. Reset Thái Hư
-            m.currentRuns = 0;
-            m.freeRun2 = false;
-            m.freeRun3 = false;
-            m.failures = {};
-
-            // 2. Reset Thương Nhân
-            m.merchantRuns = 0;
-
-            // 3. Reset Sát Thủ
-            m.satThuRuns = 0;
-            delete m.satThuCheckTime;
-            delete m.satThuTimestamp;
-            delete m.satThuCompletedTimestamp;
-        });
-    }
-
-    // Nhận diện tab hiện tại để render tại chỗ, chống bị đá văng về Thái Hư
-    let satThuView = document.getElementById('tab-content-quan-ly-sat-thu');
-    let isCurrentlyAtSatThu = satThuView && !satThuView.classList.contains('hidden');
-
-    let merchantView = document.getElementById('tab-content-quan-ly-thuong-nhan');
-    let isCurrentlyAtMerchant = merchantView && !merchantView.classList.contains('hidden');
-
-    if (isCurrentlyAtSatThu) {
-        if (typeof renderSatThuTableRows === 'function') renderSatThuTableRows();
-        if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
-    } else if (isCurrentlyAtMerchant) {
-        if (typeof renderMerchantMainUI === 'function') renderMerchantMainUI();
-        else if (typeof renderMerchantTableBody === 'function') renderMerchantTableBody();
-    } else {
-        if (typeof evaluateLineupsDynamicCapacity === 'function') evaluateLineupsDynamicCapacity();
-        if (typeof refreshUserInterfaceLayout === 'function') refreshUserInterfaceLayout();
-        if (typeof renderThaiHuMainView === 'function') renderThaiHuMainView();
-    }
-
-    if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
-
-    if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
-    if (typeof calculateRealtimeProfits === 'function') calculateRealtimeProfits();
-    if (typeof calculateComprehensiveProfitsRealtime === 'function') calculateComprehensiveProfitsRealtime();
-
-    if (typeof showSystemToastNotification === 'function') {
-        showSystemToastNotification("Đã Reset thành công tiến độ Thái Hư, Thương Nhân và Sát Thủ!", "success");
-    }
-}
-
-window.executeDailyResetPipeline = executeDailyResetPipeline;
 window.injectHeaderComponent = injectHeaderComponent;
-window.toggleHeaderCollapseState = toggleHeaderCollapseState;
-window.saveHeaderInputsState = saveHeaderInputsState;
-window.syncSavedHeaderDataIntoSystem = syncSavedHeaderDataIntoSystem;
