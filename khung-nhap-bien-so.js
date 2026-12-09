@@ -9,7 +9,12 @@ function injectHeaderComponent() {
     // 1. GỌI MODULE LẤY DỮ LIỆU ĐÃ LƯU
     let config = (typeof getSavedHeaderConfigValues === 'function')
         ? getSavedHeaderConfigValues()
-        : { matPrice: "0.25", goldRate: "155.000", ticketPrice: "24", refundPrice: "16" };
+        : {
+            matPrice: localStorage.getItem('HEADER_MAT_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.materialPrice ? systemDatabase.materialPrice : "0.25"),
+            goldRate: localStorage.getItem('HEADER_GOLD_RATE') || (typeof systemDatabase !== 'undefined' && systemDatabase.goldRate ? systemDatabase.goldRate : "155.000"),
+            ticketPrice: localStorage.getItem('HEADER_TICKET_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.ticketPrice ? systemDatabase.ticketPrice : "24"),
+            refundPrice: localStorage.getItem('HEADER_REFUND_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.refundPrice ? systemDatabase.refundPrice : "16")
+        };
 
     // 2. GỌI MODULE KIỂM TRA TRẠNG THÁI GẬP/MỞ
     let isCollapsed = (typeof isHeaderCollapsedState === 'function')
@@ -33,10 +38,10 @@ function injectHeaderComponent() {
 
     // 4. RENDER GIAO DIỆN HEADER
     container.innerHTML = `
-        <header class="shrink-0 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-xl shadow-xl mb-2.5 z-10 select-none transition-all duration-200">
+        <header id="system-main-header-box" class="shrink-0 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-xl shadow-xl mb-2.5 z-10 select-none transition-all duration-200">
             
             <!-- THANH ĐIỀU KHIỂN THU GỌN / MỞ RỘNG HEADER & CỤM NÚT POPUP -->
-            <div class="flex items-center justify-between pb-1 ${isCollapsed ? '' : 'border-b border-gray-700/60 mb-2'} cursor-pointer" onclick="toggleHeaderCollapseState()" title="Nhấn để Ẩn/Hiện toàn bộ khung cấu hình biến số">
+            <div id="header-top-control-bar" class="flex items-center justify-between pb-1 ${isCollapsed ? '' : 'border-b border-gray-700/60 mb-2'} cursor-pointer" onclick="toggleHeaderCollapseState()" title="Nhấn để Ẩn/Hiện toàn bộ khung cấu hình biến số">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-sliders text-amber-400 text-xs"></i>
                     <span class="text-gray-300 font-bold text-xs uppercase tracking-wide">CẤU HÌNH BIẾN SỐ &amp; HỆ THỐNG</span>
@@ -92,19 +97,19 @@ function injectHeaderComponent() {
                 <div class="w-[55%] flex flex-col justify-between gap-2 py-0.5 items-end">
                     <!-- Hàng nút 1 -->
                     <div class="flex flex-wrap gap-1.5 justify-end w-full">
-                        <button onclick="executeDailyResetPipeline()" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Reset Ngày</button>
-                        <button onclick="handleResetToDefaultWithLog()" class="bg-red-700 hover:bg-red-800 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Cấu Hình Gốc</button>
-                        <button onclick="handleSaveTemplateWithLog()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Lưu Mẫu</button>
-                        <button onclick="openSettingsModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-black px-3 py-1.5 rounded-lg transition shadow text-xs cursor-pointer" title="Cài đặt hệ thống"><i class="fa-solid fa-gear"></i></button>
+                        <button onclick="if(typeof executeDailyResetPipeline==='function') executeDailyResetPipeline()" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Reset Ngày</button>
+                        <button onclick="if(typeof handleResetToDefaultWithLog==='function') handleResetToDefaultWithLog()" class="bg-red-700 hover:bg-red-800 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Cấu Hình Gốc</button>
+                        <button onclick="if(typeof handleSaveTemplateWithLog==='function') handleSaveTemplateWithLog()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-3.5 py-1.5 rounded-lg transition shadow text-xs cursor-pointer">Lưu Mẫu</button>
+                        <button onclick="if(typeof openSettingsModal==='function') openSettingsModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-black px-3 py-1.5 rounded-lg transition shadow text-xs cursor-pointer" title="Cài đặt hệ thống"><i class="fa-solid fa-gear"></i></button>
                     </div>
                     
                     <!-- Hàng nút 2 -->
                     <div class="flex flex-wrap gap-1.5 items-center justify-end w-full">
                         <div class="flex items-center gap-1.5 bg-purple-955/40 px-2 py-1 rounded-lg border border-purple-900/30 shrink-0">
                             <span class="text-[10px] text-purple-400 font-black uppercase shrink-0">Sơ đồ:</span>
-                            <select id="preset-combo-selector" onchange="handlePresetSelectChangeWithLog(this)" class="bg-gray-800 border border-gray-700 rounded px-2 py-0.5 text-yellow-400 font-bold focus:outline-none text-xs w-[110px] h-[24px] cursor-pointer"></select>
-                            <button onclick="handleSavePresetWithLog()" class="bg-purple-700 hover:bg-purple-600 text-white font-black px-2 py-0.5 rounded text-[10px] h-[24px] transition cursor-pointer">LƯU</button>
-                            <button onclick="handleDeletePresetWithLog()" class="bg-red-900 hover:bg-red-700 text-red-200 font-black px-2 py-0.5 rounded text-[10px] h-[24px] transition cursor-pointer">&times;</button>
+                            <select id="preset-combo-selector" onchange="if(typeof handlePresetSelectChangeWithLog==='function') handlePresetSelectChangeWithLog(this)" class="bg-gray-800 border border-gray-700 rounded px-2 py-0.5 text-yellow-400 font-bold focus:outline-none text-xs w-[110px] h-[24px] cursor-pointer"></select>
+                            <button onclick="if(typeof handleSavePresetWithLog==='function') handleSavePresetWithLog()" class="bg-purple-700 hover:bg-purple-600 text-white font-black px-2 py-0.5 rounded text-[10px] h-[24px] transition cursor-pointer">LƯU</button>
+                            <button onclick="if(typeof handleDeletePresetWithLog==='function') handleDeletePresetWithLog()" class="bg-red-900 hover:bg-red-700 text-red-200 font-black px-2 py-0.5 rounded text-[10px] h-[24px] transition cursor-pointer">&times;</button>
                         </div>
                         
                         <!-- NÚT BẬT AUTO-SAVE GHI ĐÈ FILE TRỰC TIẾP -->
@@ -112,10 +117,10 @@ function injectHeaderComponent() {
                             <i class="fa-solid fa-link text-amber-400"></i> Bật Auto-Save
                         </button>
 
-                        <button onclick="handleExportWithLog()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition text-xs font-black cursor-pointer">Xuất File</button>
+                        <button onclick="if(typeof handleExportWithLog==='function') handleExportWithLog()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition text-xs font-black cursor-pointer">Xuất File</button>
                         <label class="bg-gray-700 hover:bg-gray-600 text-white px-3.5 py-1.5 rounded-lg transition cursor-pointer font-black text-xs shrink-0 text-center">
                             Nạp File
-                            <input type="file" id="import-state-file-controller" class="hidden" accept=".json" onclick="this.value=null" onchange="handleImportWithLog(event)">
+                            <input type="file" id="import-state-file-controller" class="hidden" accept=".json" onclick="this.value=null" onchange="if(typeof handleImportWithLog==='function') handleImportWithLog(event)">
                         </label>
                     </div>
                 </div>
@@ -128,6 +133,36 @@ function injectHeaderComponent() {
     if (typeof attachHeaderInputAutoSaveListeners === 'function') attachHeaderInputAutoSaveListeners();
     if (typeof syncSavedHeaderDataIntoSystem === 'function') syncSavedHeaderDataIntoSystem();
     if (typeof applyMasterFloatingPopupsEngine === 'function') applyMasterFloatingPopupsEngine();
+}
+
+// Hàm dự phòng điều khiển Thu Gọn / Mở Rộng Header nếu chưa được khai báo ở module ngoài
+if (typeof window.toggleHeaderCollapseState !== 'function') {
+    window.toggleHeaderCollapseState = function() {
+        let contentWrapper = document.getElementById('header-main-collapsible-wrapper');
+        let toggleBtnText = document.getElementById('header-toggle-button-text');
+        let toggleIcon = document.getElementById('header-toggle-icon');
+        let preview = document.getElementById('header-mini-status-preview');
+        let topBar = document.getElementById('header-top-control-bar');
+
+        if (!contentWrapper || !toggleBtnText || !toggleIcon) return;
+
+        let isHidden = contentWrapper.classList.toggle('hidden');
+        if (!isHidden) {
+            contentWrapper.classList.add('flex');
+            if (topBar) topBar.classList.add('border-b', 'border-gray-700/60', 'mb-2');
+            toggleBtnText.textContent = "Thu Gọn";
+            toggleIcon.className = "fa-solid fa-chevron-up text-cyan-400";
+            if (preview) preview.classList.add('hidden');
+            localStorage.setItem('HEADER_COLLAPSED_STATE', 'false');
+        } else {
+            contentWrapper.classList.remove('flex');
+            if (topBar) topBar.classList.remove('border-b', 'border-gray-700/60', 'mb-2');
+            toggleBtnText.textContent = "Mở Rộng";
+            toggleIcon.className = "fa-solid fa-chevron-down text-cyan-400";
+            if (preview) preview.classList.remove('hidden');
+            localStorage.setItem('HEADER_COLLAPSED_STATE', 'true');
+        }
+    };
 }
 
 window.injectHeaderComponent = injectHeaderComponent;
