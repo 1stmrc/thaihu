@@ -165,13 +165,17 @@
     <script src="tu-dong-luu-file.js"></script>
 
     <!-- 1. NẠP THÀNH PHẦN COMPONENT TĨNH & QUẢN LÝ POPUP ĐỘC LẬP -->
-    <!-- HỆ THỐNG QUẢN LÝ ẨN/HIỆN POPUP ĐỘC LẬP (4 MODULE TÁCH BIỆT) -->
+    <!-- HỆ THỐNG QUẢN LÝ ẨN/HIỆN POPUP ĐỘC LẬP -->
     <script src="danh-sach-popup-he-thong.js"></script>
     <script src="bo-nho-ma-tran-popup.js"></script>
     <script src="cum-nut-an-hien-popup.js"></script>
     <script src="quan-ly-an-hien-popup.js"></script>
     <script src="cai-dat-an-hien-popup.js"></script>
+
+    <!-- CÁC COMPONENT GIAO DIỆN & TIỆN ÍCH CHUNG -->
     <script src="quan-ly-copy-tai-khoan.js"></script>
+    <script src="header-su-kien-va-nhat-ky.js"></script>
+    <script src="header-reset-ngay-toan-dien.js"></script>
     <script src="khung-nhap-bien-so.js"></script>
     <script src="thanh-dieu-huong-tab.js"></script>
     <script src="hop-thoai-nhap-doai.js"></script>
@@ -233,13 +237,19 @@
     <script src="thanh-cong-cu-so-sanh.js"></script>
     <script src="giao_dien_so_sanh_va_dieu_phoi.js?v=2"></script>
 
-    <!-- 7. NẠP FILE QUẢN LÝ SÁT THỦ -->
+    <!-- 7. PHÂN HỆ SÁT THỦ (ĐÃ TÁCH ĐẦY ĐỦ MODULE BẢNG & POPUP THỐNG KÊ) -->
+    <!-- 7A. Cụm Bảng Sát Thủ (4 file con -> gọi về file mẹ quan-ly-sat-thu.js) -->
+    <script src="sat-thu-tinh-toan-tien-do.js"></script>
+    <script src="sat-thu-khung-giao-dien.js"></script>
+    <script src="sat-thu-thanh-tab-team.js"></script>
+    <script src="sat-thu-bang-danh-sach.js"></script>
     <script src="quan-ly-sat-thu.js"></script>
-    <!-- PHÂN HỆ THỐNG KÊ SÁT THỦ (ĐÃ TÁCH 4 MODULE ĐỘC LẬP) -->
-<script src="sat-thu-tinh-toan.js"></script>
-<script src="sat-thu-toa-do-khung.js"></script>
-<script src="sat-thu-giao-dien-popup.js"></script>
-<script src="sat-thu-dieu-khien-hien-thi.js"></script>
+
+    <!-- 7B. Cụm Popup Thống Kê Hiệu Suất Sát Thủ (4 module độc lập) -->
+    <script src="sat-thu-tinh-toan.js"></script>
+    <script src="sat-thu-toa-do-khung.js"></script>
+    <script src="sat-thu-giao-dien-popup.js"></script>
+    <script src="sat-thu-dieu-khien-hien-thi.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             if (typeof injectHeaderComponent === 'function') injectHeaderComponent();
