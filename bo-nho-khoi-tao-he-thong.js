@@ -111,6 +111,7 @@ function parseAndLoadFromPayloadTemplate(sourcePayload) {
                 merchantLocked: false, 
                 satThuRuns: 0,
                 satThuFailedRuns: 0,
+                satThuRunHistory: [],
                 satThuLocked: false,
                 nganPhieu: 0 
             };
@@ -132,6 +133,7 @@ function parseAndLoadFromPayloadTemplate(sourcePayload) {
                 merchantLocked: false, 
                 satThuRuns: 0,
                 satThuFailedRuns: 0,
+                satThuRunHistory: [],
                 satThuLocked: false,
                 nganPhieu: 0 
             };
