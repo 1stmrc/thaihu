@@ -1,5 +1,5 @@
 // Tên file: quan-ly-sat-thu.js
-// Chức năng: Quản lý Tab Sát Thủ - Giờ định dạng xHy nền xanh ngọc, click trực tiếp vào ô tiến độ để +1 lượt, bảng nền đỏ rượu.
+// Chức năng: Quản lý Tab Sát Thủ - Giờ định dạng xHy nền xanh ngọc, click trực tiếp vào ô tiến độ để +1 lượt, bảng nền đỏ rượu & gọi file Copy chung có đèn báo Cam/Vàng Nhạt.
 // Con của file: index.html
 
 let activeSatThuTeamId = null;
@@ -123,6 +123,13 @@ function renderSatThuTableRows() {
         let runs = parseInt(m.satThuRuns) || 0;
         let isLocked = m.satThuLocked === true || m.satThuLocked === "true";
         let fullTitle = (typeof getMemberFullDisplayTitle === 'function') ? getMemberFullDisplayTitle(m, team) : (m.name || `Tài khoản ${index + 1}`);
+        let pureCoreName = (typeof getPureCoreAccountName === 'function') ? getPureCoreAccountName(m.name) : (m.name || '');
+        let safeAttrName = pureCoreName.replace(/"/g, '&quot;');
+
+        // Đọc trạng thái đèn báo Cam / Vàng Nhạt độc lập cho tab Sát Thủ ('satthu')
+        let copyHighlightClass = (pureCoreName && typeof getCopyButtonHighlightClass === 'function')
+            ? getCopyButtonHighlightClass(pureCoreName, 'satthu')
+            : '';
 
         // ĐỊNH DẠNG GIỜ xHy NỀN XANH NGỌC - BỎ HẲN CHỮ CHECK
         let timeBadgeHtml = "";
@@ -175,7 +182,7 @@ function renderSatThuTableRows() {
                 </td>
 
                 <td class="p-2.5 text-center">
-                    <button onclick="copySatThuName('${m.name || ''}', this)" class="w-6 h-6 rounded bg-rose-950/80 hover:bg-rose-700 text-rose-300 hover:text-white border border-rose-800 transition flex items-center justify-center mx-auto cursor-pointer" title="Copy tên nhân vật">
+                    <button type="button" data-global-copy-name="${safeAttrName}" data-copy-tab="satthu" onclick="globalCopyAccountName(this, event, 'satthu')" class="w-6 h-6 rounded bg-rose-950/80 hover:bg-rose-700 text-rose-300 hover:text-white border border-rose-800 transition flex items-center justify-center mx-auto cursor-pointer ${copyHighlightClass}" title="Copy tên nhân vật: ${safeAttrName}">
                         <i class="fa-regular fa-copy text-[11px]"></i>
                     </button>
                 </td>
@@ -238,6 +245,7 @@ function changeSatThuRunProgress(mId, delta) {
         if (typeof calculateComprehensiveProfitsRealtime === 'function') calculateComprehensiveProfitsRealtime();
     }
 }
+
 function toggleSatThuLockMember(mId) {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.members) return;
     let m = systemDatabase.members[mId];
@@ -266,49 +274,6 @@ function moveSatThuMemberToOtherTeam(mId, targetTeamId) {
         renderSatThuTableRows();
         if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
     }
-}
-
-function copySatThuName(text, btnElement) {
-    if (!text) return;
-
-    function showSuccess() {
-        if (btnElement) {
-            let icon = btnElement.querySelector('i');
-            if (icon) {
-                icon.className = "fa-solid fa-check text-emerald-400 text-[11px]";
-                setTimeout(() => {
-                    icon.className = "fa-regular fa-copy text-[11px]";
-                }, 1000);
-            }
-        }
-    }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(showSuccess).catch(() => {
-            fallbackCopy(text);
-            showSuccess();
-        });
-    } else {
-        fallbackCopy(text);
-        showSuccess();
-    }
-}
-
-function fallbackCopy(text) {
-    let textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.top = "-9999px";
-    textArea.style.left = "-9999px";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    try {
-        document.execCommand('copy');
-    } catch (e) {
-        console.error(e);
-    }
-    document.body.removeChild(textArea);
 }
 
 function getRealtimeSatThuMetrics() {
@@ -350,5 +315,4 @@ window.selectSatThuSubTeam = selectSatThuSubTeam;
 window.changeSatThuRunProgress = changeSatThuRunProgress;
 window.toggleSatThuLockMember = toggleSatThuLockMember;
 window.moveSatThuMemberToOtherTeam = moveSatThuMemberToOtherTeam;
-window.copySatThuName = copySatThuName;
 window.getRealtimeSatThuMetrics = getRealtimeSatThuMetrics;
