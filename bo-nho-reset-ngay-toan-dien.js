@@ -21,9 +21,10 @@ function resetDailyRunsOnly() {
                 // Reset tiến độ Thương Nhân
                 m.merchantRuns = 0;
 
-                // Reset triệt để tiến độ thành công, thất bại & mốc giờ Sát Thủ
+                // Reset triệt để tiến độ thành công, thất bại, lịch sử thứ tự & mốc giờ Sát Thủ
                 m.satThuRuns = 0;
                 m.satThuFailedRuns = 0;
+                m.satThuRunHistory = [];
                 delete m.satThuCheckTime;
                 delete m.satThuTimestamp;
                 delete m.satThuCompletedTimestamp;
