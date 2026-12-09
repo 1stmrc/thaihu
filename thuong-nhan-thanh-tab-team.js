@@ -5,10 +5,9 @@ function injectMerchantSummaryTabButton() {
     let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
     if (!merchantPanel || merchantPanel.classList.contains('hidden')) return;
 
-    let container = document.getElementById('merchant-sub-tabs-container') ||
-                    document.getElementById('merchant-team-tabs-holder') ||
+    let container = document.getElementById('merchant-sub-tabs-holder') ||
+                    document.getElementById('merchant-sub-tabs-container') ||
                     merchantPanel.querySelector('.flex.items-center.gap-1\\.5') ||
-                    merchantPanel.querySelector('.flex.flex-wrap.gap-1\\.5') ||
                     merchantPanel.querySelector('.flex.gap-1\\.5');
 
     if (!container) return;
@@ -36,10 +35,9 @@ function injectMerchantSummaryTabButton() {
             btn.__summaryHooked = true;
         }
 
+        // Khi đang ở Tab Tổng Hợp: Tắt toàn bộ màu active (bg-amber-600) của các Team A, B, C...
         if (window.isMerchantSummaryTabActive) {
-            btn.className = btn.className
-                .replace(/bg-amber-500|bg-amber-600|text-gray-950|text-gray-900|text-white|border-amber-400/g, '')
-                + ' bg-gray-800/80 text-gray-400 border-gray-700 hover:bg-gray-700';
+            btn.className = "flex-1 px-3 py-1.5 rounded-lg font-bold text-xs transition cursor-pointer flex items-center justify-center bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700";
         }
     });
 
