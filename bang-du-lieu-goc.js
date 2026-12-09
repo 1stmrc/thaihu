@@ -1,5 +1,5 @@
 // Tên file: bang-du-lieu-goc.js
-// Chức năng: Bảng Dữ Liệu Gốc - +1 tiến độ Thái Hư tự động +4 Ngân Phiếu, chỉ đổi màu text Ngân Phiếu âm & click Ngân Phiếu chuyển đến Đội Hình Xếp.
+// Chức năng: Bảng Dữ Liệu Gốc - +1 tiến độ Thái Hư tự động +4 Ngân Phiếu, chỉ đổi màu text Ngân Phiếu âm, click Ngân Phiếu chuyển đến Đội Hình Xếp & gọi file Copy chung có đèn báo Cam/Vàng Nhạt.
 // Con của file: giao-dien-thai-hu.js
 
 function renderDataViewTableLayout(team, targetWrapper) {
@@ -30,6 +30,7 @@ function renderDataViewTableLayout(team, targetWrapper) {
 
         let displayTitle = (typeof getMemberFullDisplayTitle === 'function') ? getMemberFullDisplayTitle(m, team) : m.name;
         let coreAccountName = m.name || "";
+        let safeAttrName = coreAccountName.replace(/"/g, '&quot;');
 
         // 1. ĐỌC SỐ NGÂN PHIẾU: CHỈ NHẤP NHÁY MÀU CHỮ SỐ NGÂN PHIẾU ÂM
         let npVal = (m.nganPhieu !== undefined && m.nganPhieu !== null) ? parseInt(m.nganPhieu) || 0 : 0;
@@ -39,9 +40,16 @@ function renderDataViewTableLayout(team, targetWrapper) {
             : "text-amber-400/90 font-medium";
         let npDisplay = `${npVal.toLocaleString('vi-VN')} Ngân Phiếu`;
 
+        // Lấy trạng thái đèn báo Cam / Vàng Nhạt đồng bộ toàn tab Thái Hư
+        let copyHighlightClass = (coreAccountName && typeof getCopyButtonHighlightClass === 'function')
+            ? getCopyButtonHighlightClass(coreAccountName, 'thaihu')
+            : '';
+        // Nếu đang sáng Cam hoặc Vàng Nhạt -> Giữ thanh công cụ hiển thị luôn để dễ nhìn dấu
+        let keepActionBarVisible = copyHighlightClass ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none group-hover/rowname:opacity-100 group-hover/rowname:pointer-events-auto';
+
         let textSlotCell = m.isEditing ? `
             <div class="flex items-center gap-1.5 py-1">
-                <input type="text" id="edit-txt-field-${m.id}" value="${coreAccountName}" placeholder="Nhập tên TK..." class="w-full bg-gray-700 border border-gray-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-bold">
+                <input type="text" id="edit-txt-field-${m.id}" value="${safeAttrName}" placeholder="Nhập tên TK..." class="w-full bg-gray-700 border border-gray-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-bold">
                 <button onclick="commitMemberNameSave('${m.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2 py-1.5 rounded-md transition shrink-0 shadow cursor-pointer"><i class="fa-solid fa-save"></i> Lưu</button>
             </div>` : `
             <div class="relative flex items-center justify-between group/rowname py-1 px-1 min-h-[38px]">
@@ -54,14 +62,14 @@ function renderDataViewTableLayout(team, targetWrapper) {
                     </span>
                 </div>
                 
-                <div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-30 opacity-0 pointer-events-none group-hover/rowname:opacity-100 group-hover/rowname:pointer-events-auto transition-opacity duration-200">
+                <div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-30 ${keepActionBarVisible} transition-opacity duration-200">
                     <select onchange="updateMemberMaxRunsLimit('${m.id}', this.value)" class="bg-gray-800 border border-gray-600 rounded text-gray-200 text-[10px] px-1.5 py-1 focus:outline-none cursor-pointer shadow" title="Chọn số lượt">
                         <option value="3" ${m.maxRuns === 3 ? 'selected' : ''}>3 Lượt</option>
                         <option value="2" ${m.maxRuns === 2 ? 'selected' : ''}>2 Lượt</option>
                         <option value="1" ${m.maxRuns === 1 ? 'selected' : ''}>1 Lượt</option>
                     </select>
                     <button onclick="enableMemberNameEditing('${m.id}')" class="text-blue-300 hover:text-white text-[10px] bg-blue-900/80 hover:bg-blue-800 px-2 py-1 rounded border border-blue-600 transition cursor-pointer font-bold shadow" title="Sửa tên TK"><i class="fa-solid fa-pen"></i> Sửa</button>
-                    <button onclick="handleCopyMemberNameWithLog('${coreAccountName}')" class="text-amber-300 hover:text-white text-[10px] bg-amber-900/80 hover:bg-amber-800 px-2 py-1 rounded border border-amber-600 transition cursor-pointer font-bold shadow" title="Copy tên TK gốc"><i class="fa-solid fa-copy"></i> Copy</button>
+                    <button type="button" data-global-copy-name="${safeAttrName}" data-copy-tab="thaihu" onclick="globalCopyAccountName(this, event, 'thaihu')" class="text-amber-300 hover:text-white text-[10px] bg-amber-900/80 hover:bg-amber-800 px-2 py-1 rounded border border-amber-600 transition cursor-pointer font-bold shadow ${copyHighlightClass}" title="Copy tên TK gốc"><i class="fa-solid fa-copy"></i> Copy</button>
                 </div>
             </div>`;
 
@@ -318,11 +326,10 @@ function updateMemberMaxRunsLimit(memberId, newLimit) {
 }
 
 function handleCopyMemberNameWithLog(name) {
-    if (typeof copyToClipboardTextSystem === 'function') {
+    if (typeof globalCopyAccountName === 'function') {
+        globalCopyAccountName(name, null, 'thaihu');
+    } else if (typeof copyToClipboardTextSystem === 'function') {
         copyToClipboardTextSystem(name);
-    }
-    if (typeof logUserAction === 'function') {
-        logUserAction(`Đã Copy Tên TK Gốc: ${name}`);
     }
 }
 
@@ -343,5 +350,3 @@ function handleRecordTeamMigrationWithLog(memberId, currentTeamId) {
 }
 
 window.handleDataMemberPayModeChange = handleDataMemberPayModeChange;
-
-// Tổng số dòng code trong file này: 275 dòng.
