@@ -1,5 +1,5 @@
 // Tên file: sat-thu-bang-danh-sach.js
-// Chức năng duy nhất: Render danh sách thành viên, thanh tiến độ chia màu Thành Công/Thất Bại và cột nút +1 Thất Bại.
+// Chức năng duy nhất: Render danh sách thành viên, thanh tiến độ tô màu theo thứ tự từng lượt (Thành Công/Thất Bại) và cột nút +1 Thất Bại.
 // Con của file: quan-ly-sat-thu.js
 
 function renderSatThuTableRows() {
@@ -16,9 +16,20 @@ function renderSatThuTableRows() {
         let m = systemDatabase.members[mId];
         if (!m) return;
 
-        let successRuns = parseInt(m.satThuRuns) || 0;
-        let failedRuns = parseInt(m.satThuFailedRuns) || 0;
-        let totalUsed = successRuns + failedRuns;
+        // Lấy mảng lịch sử thứ tự từng lượt: ['success', 'fail', ...]
+        let runHistory = (typeof getNormalizedSatThuHistory === 'function')
+            ? getNormalizedSatThuHistory(m)
+            : [];
+
+        if (!Array.isArray(m.satThuRunHistory) && runHistory.length === 0) {
+            let sFallback = Math.max(0, Math.min(3, parseInt(m.satThuRuns) || 0));
+            let fFallback = Math.max(0, Math.min(3 - sFallback, parseInt(m.satThuFailedRuns) || 0));
+            for (let i = 0; i < sFallback; i++) runHistory.push('success');
+            for (let i = 0; i < fFallback; i++) runHistory.push('fail');
+        }
+
+        let successRuns = runHistory.filter(item => item === 'success').length;
+        let totalUsed = runHistory.length;
         let isLocked = m.satThuLocked === true || m.satThuLocked === "true";
 
         let fullTitle = (typeof getMemberFullDisplayTitle === 'function') ? getMemberFullDisplayTitle(m, team) : (m.name || `Tài khoản ${index + 1}`);
@@ -43,17 +54,23 @@ function renderSatThuTableRows() {
             `;
         }
 
-        // VẼ 3 ĐỐT TIẾN ĐỘ PHÂN MÀU RÕ RÀNG: XANH NGỌC (THÀNH CÔNG) - ĐỎ (THẤT BẠI) - TỐI (CHƯA ĐI)
+        // VẼ 3 ĐỐT TIẾN ĐỘ THEO ĐÚNG THỨ TỰ TỪNG LẦN BẤM (XANH NGỌC = THÀNH CÔNG, ĐỎ = THẤT BẠI)
         let segmentsHtml = "";
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 0; i < 3; i++) {
+            let stepResult = runHistory[i];
             let segClass = "bg-gray-955/90";
-            if (i <= successRuns) {
+            let stepTitle = `Lần ${i + 1}: Chưa đi`;
+
+            if (stepResult === 'success') {
                 segClass = "bg-emerald-500 shadow-[inset_0_0_6px_rgba(255,255,255,0.25)]";
-            } else if (i <= successRuns + failedRuns) {
-                segClass = "bg-rose-600 shadow-[inset_0_0_6px_rgba(0,0,0,0.4)]";
+                stepTitle = `Lần ${i + 1}: Thành công`;
+            } else if (stepResult === 'fail') {
+                segClass = "bg-rose-600 shadow-[inset_0_0_6px_rgba(0,0,0,0.45)]";
+                stepTitle = `Lần ${i + 1}: Thất bại`;
             }
-            let borderRight = i < 3 ? "border-r border-black/50" : "";
-            segmentsHtml += `<div class="h-full flex-1 ${segClass} ${borderRight} transition-all duration-300"></div>`;
+
+            let borderRight = i < 2 ? "border-r border-black/60" : "";
+            segmentsHtml += `<div class="h-full flex-1 ${segClass} ${borderRight} transition-all duration-300" title="${stepTitle}"></div>`;
         }
 
         // Nhãn hiển thị gọn dạng x / 3
@@ -73,10 +90,10 @@ function renderSatThuTableRows() {
                     ${timeBadgeHtml}
                 </td>
 
-                <!-- CỘT TIẾN ĐỘ THÀNH CÔNG (XANH NGỌC) & HIỂN THỊ TỔNG HỢP -->
+                <!-- CỘT TIẾN ĐỘ: NÚT - LÙI LẦN GẦN NHẤT, Ô GIỮA & NÚT + THÊM LƯỢT THÀNH CÔNG -->
                 <td class="p-2 text-center">
                     <div class="flex items-center justify-center gap-1.5 bg-[#100508] p-1 rounded-lg border border-rose-900/60 w-[215px] mx-auto shadow-inner">
-                        <button onclick="changeSatThuRunProgress('${m.id}', -1)" ${isLocked || successRuns === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-rose-950 hover:bg-rose-800 text-rose-300 font-bold flex items-center justify-center cursor-pointer disabled:opacity-20 transition shrink-0" title="Trừ 1 lượt thành công">-</button>
+                        <button onclick="changeSatThuRunProgress('${m.id}', -1)" ${isLocked || totalUsed === 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-rose-950 hover:bg-rose-800 text-rose-300 font-bold flex items-center justify-center cursor-pointer disabled:opacity-20 transition shrink-0" title="Lùi lại 1 lần bấm gần nhất">-</button>
                         
                         <div onclick="${isLocked || totalUsed >= 3 ? '' : `changeSatThuRunProgress('${m.id}', 1)`}" class="relative flex-1 h-6 rounded overflow-hidden bg-gray-955 border border-rose-950 flex items-center justify-center font-mono font-bold text-xs cursor-pointer hover:border-emerald-500 transition select-none" title="Click để +1 lượt THÀNH CÔNG">
                             <div class="absolute inset-0 flex w-full h-full">
@@ -89,11 +106,10 @@ function renderSatThuTableRows() {
                     </div>
                 </td>
 
-                <!-- CỘT THẤT BẠI (+1 THẤT BẠI KHÔNG CỘNG THƯỞNG) -->
+                <!-- CỘT THẤT BẠI: CHỈ CÓ DUY NHẤT 1 NÚT +1 TB -->
                 <td class="p-2 text-center">
-                    <div class="flex items-center justify-center gap-1 bg-[#1b070c] p-1 rounded-lg border border-rose-800/60 w-[92px] mx-auto">
-                        <button onclick="changeSatThuFailedProgress('${m.id}', -1)" ${isLocked || failedRuns === 0 ? 'disabled' : ''} class="w-5 h-6 rounded bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white font-bold flex items-center justify-center cursor-pointer disabled:opacity-20 transition shrink-0" title="Giảm 1 lượt thất bại">-</button>
-                        <button onclick="changeSatThuFailedProgress('${m.id}', 1)" ${isLocked || totalUsed >= 3 ? 'disabled' : ''} class="flex-1 h-6 rounded bg-rose-700 hover:bg-rose-600 text-white font-black text-[10px] flex items-center justify-center gap-0.5 cursor-pointer disabled:opacity-20 transition shadow" title="Cộng 1 lượt THẤT BẠI (Không cộng NP/Vàng/NL)">
+                    <div class="flex items-center justify-center bg-[#1b070c] p-1 rounded-lg border border-rose-800/60 w-[76px] mx-auto">
+                        <button onclick="changeSatThuFailedProgress('${m.id}', 1)" ${isLocked || totalUsed >= 3 ? 'disabled' : ''} class="w-full h-6 rounded bg-rose-700 hover:bg-rose-600 text-white font-black text-[10px] flex items-center justify-center cursor-pointer disabled:opacity-20 transition shadow" title="Cộng 1 lượt THẤT BẠI (Không cộng NP/Vàng/NL)">
                             <span>+1 TB</span>
                         </button>
                     </div>
