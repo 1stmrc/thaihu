@@ -1,50 +1,88 @@
 // Tên file: sat-thu-tinh-toan-tien-do.js
-// Chức năng duy nhất: Xử lý logic tiến độ thành công/thất bại, khóa acc, chuyển nhóm và tính doanh thu Sát Thủ.
+// Chức năng duy nhất: Xử lý logic tiến độ thành công/thất bại theo thứ tự từng lượt, khóa acc, chuyển nhóm và tính doanh thu Sát Thủ.
 // Con của file: quan-ly-sat-thu.js
 
+function getNormalizedSatThuHistory(m) {
+    if (!m) return [];
+    if (Array.isArray(m.satThuRunHistory)) {
+        return m.satThuRunHistory.slice(0, 3);
+    }
+
+    // Đồng bộ ngược từ dữ liệu cũ nếu chưa có mảng lịch sử thứ tự
+    let s = Math.max(0, Math.min(3, parseInt(m.satThuRuns) || 0));
+    let f = Math.max(0, Math.min(3 - s, parseInt(m.satThuFailedRuns) || 0));
+    let history = [];
+    for (let i = 0; i < s; i++) history.push('success');
+    for (let i = 0; i < f; i++) history.push('fail');
+    m.satThuRunHistory = history;
+    return history;
+}
+
+function syncSatThuCountsFromHistory(m, history) {
+    let successCount = history.filter(item => item === 'success').length;
+    let failCount = history.filter(item => item === 'fail').length;
+    m.satThuRunHistory = history;
+    m.satThuRuns = successCount;
+    m.satThuFailedRuns = failCount;
+    return {
+        successCount,
+        failCount,
+        totalUsed: history.length
+    };
+}
+
+// Xử lý nút + (delta = 1: thêm lượt THÀNH CÔNG) và nút - (delta = -1: xóa lượt gần nhất bất kể TC hay TB)
 function changeSatThuRunProgress(mId, delta) {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.members) return;
     let m = systemDatabase.members[mId];
     if (!m) return;
 
-    let successRuns = parseInt(m.satThuRuns) || 0;
-    let failedRuns = parseInt(m.satThuFailedRuns) || 0;
+    let history = getNormalizedSatThuHistory(m);
 
-    // Tổng lượt (Thành công + Thất bại) không được vượt quá 3
-    let maxAllowedSuccess = Math.max(0, 3 - failedRuns);
-    let nextSuccess = Math.max(0, Math.min(maxAllowedSuccess, successRuns + delta));
-
-    if (nextSuccess !== successRuns) {
-        let diff = nextSuccess - successRuns;
-        m.satThuRuns = nextSuccess;
-
-        // Chỉ lượt THÀNH CÔNG mới cộng Ngân Phiếu (+1 NP / lượt)
-        m.nganPhieu = Math.max(0, (parseInt(m.nganPhieu) || 0) + diff);
-
-        updateSatThuTimestampState(m, nextSuccess + failedRuns);
-        syncSatThuDataAndRefreshUI();
+    if (delta > 0) {
+        if (history.length >= 3) return;
+        history.push('success');
+        // Chỉ lượt THÀNH CÔNG mới cộng +1 Ngân Phiếu
+        m.nganPhieu = Math.max(0, (parseInt(m.nganPhieu) || 0) + 1);
+    } else if (delta < 0) {
+        if (history.length === 0) return;
+        let removedRun = history.pop();
+        // Nếu lượt vừa xóa gần nhất là THÀNH CÔNG thì trừ lại 1 Ngân Phiếu
+        if (removedRun === 'success') {
+            m.nganPhieu = Math.max(0, (parseInt(m.nganPhieu) || 0) - 1);
+        }
+    } else {
+        return;
     }
+
+    let counts = syncSatThuCountsFromHistory(m, history);
+    updateSatThuTimestampState(m, counts.totalUsed);
+    syncSatThuDataAndRefreshUI();
 }
 
-function changeSatThuFailedProgress(mId, delta) {
+// Xử lý nút +1 TB (thêm 1 lượt THẤT BẠI nối tiếp, KHÔNG cộng Ngân Phiếu/Vàng/Nguyên liệu)
+function changeSatThuFailedProgress(mId, delta = 1) {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.members) return;
     let m = systemDatabase.members[mId];
     if (!m) return;
 
-    let successRuns = parseInt(m.satThuRuns) || 0;
-    let failedRuns = parseInt(m.satThuFailedRuns) || 0;
+    let history = getNormalizedSatThuHistory(m);
 
-    // Tổng lượt (Thành công + Thất bại) không được vượt quá 3
-    let maxAllowedFailed = Math.max(0, 3 - successRuns);
-    let nextFailed = Math.max(0, Math.min(maxAllowedFailed, failedRuns + delta));
-
-    if (nextFailed !== failedRuns) {
-        m.satThuFailedRuns = nextFailed;
-
-        // Lượt THẤT BẠI tuyệt đối KHÔNG cộng Ngân Phiếu, Vàng hay Nguyên liệu
-        updateSatThuTimestampState(m, successRuns + nextFailed);
-        syncSatThuDataAndRefreshUI();
+    if (delta > 0) {
+        if (history.length >= 3) return;
+        history.push('fail');
+    } else if (delta < 0) {
+        // Hỗ trợ lùi thất bại gần nhất nếu được gọi với delta < 0
+        let lastFailIdx = history.lastIndexOf('fail');
+        if (lastFailIdx === -1) return;
+        history.splice(lastFailIdx, 1);
+    } else {
+        return;
     }
+
+    let counts = syncSatThuCountsFromHistory(m, history);
+    updateSatThuTimestampState(m, counts.totalUsed);
+    syncSatThuDataAndRefreshUI();
 }
 
 function updateSatThuTimestampState(m, totalUsedRuns) {
@@ -116,10 +154,11 @@ function getRealtimeSatThuMetrics() {
             if (!m || !m.name) return;
             if (m.satThuLocked === true || m.satThuLocked === "true") return;
 
-            // Chỉ tính doanh thu dựa trên số lượt THÀNH CÔNG (satThuRuns)
-            let sRuns = parseInt(m.satThuRuns) || 0;
-            let fRuns = parseInt(m.satThuFailedRuns) || 0;
+            let history = getNormalizedSatThuHistory(m);
+            let sRuns = history.filter(item => item === 'success').length;
+            let fRuns = history.filter(item => item === 'fail').length;
 
+            // Chỉ tính doanh thu, vàng, nguyên liệu và ngân phiếu dựa trên số lượt THÀNH CÔNG
             totalSuccessRuns += sRuns;
             totalFailedRuns += fRuns;
             totalNganPhieu += sRuns;
@@ -134,6 +173,7 @@ function getRealtimeSatThuMetrics() {
     return {
         runs: totalSuccessRuns,
         failedRuns: totalFailedRuns,
+        totalUsedRuns: totalSuccessRuns + totalFailedRuns,
         directGold: directGold,
         materials: totalMaterials,
         materialGold: materialGold,
@@ -142,6 +182,7 @@ function getRealtimeSatThuMetrics() {
     };
 }
 
+window.getNormalizedSatThuHistory = getNormalizedSatThuHistory;
 window.changeSatThuRunProgress = changeSatThuRunProgress;
 window.changeSatThuFailedProgress = changeSatThuFailedProgress;
 window.toggleSatThuLockMember = toggleSatThuLockMember;
