@@ -1,5 +1,5 @@
 // Tên file: doi-hinh-xu-ly-luot-va-menu.js
-// Chức năng: Tăng giảm tiến độ (+4 NP/lượt), điều phối +1 Team và xử lý chọn/đóng/mở menu bot
+// Chức năng: Tăng giảm tiến độ (+4 NP/lượt), điều phối +1 Team / -1 Team và xử lý chọn/đóng/mở menu bot
 
 function adjustRunsCounter(memberId, step) {
     let m = systemDatabase.members[memberId];
@@ -36,7 +36,7 @@ function adjustRunsCounter(memberId, step) {
     m.currentRuns = targetValue;
     if (typeof evaluateLineupsDynamicCapacity === 'function') evaluateLineupsDynamicCapacity();
     if (typeof renderNavigationSubTabs === 'function') renderNavigationSubTabs();
-    if (typeof renderActiveWorkspacePanel === 'function') renderActiveWorkspacePanel();
+    renderActiveWorkspacePanel();
     if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
 
     if (typeof logUserAction === 'function') {
@@ -93,6 +93,31 @@ function incrementAllLineupTeamRuns(teamId) {
     }
 }
 
+function decrementAllLineupTeamRuns(teamId) {
+    let team = systemDatabase.teams.find(function(t) { return t.id === teamId; });
+    if (!team || !team.memberIds) return;
+
+    let updatedCount = 0;
+    team.memberIds.forEach(function(mId) {
+        if (!mId) return;
+        let m = systemDatabase.members[mId];
+        if (m && Math.sign(m.currentRuns) === 1) {
+            adjustRunsCounter(m.id, -1);
+            updatedCount++;
+        }
+    });
+
+    if (updatedCount !== 0) {
+        if (typeof evaluateLineupsDynamicCapacity === 'function') evaluateLineupsDynamicCapacity();
+        if (typeof refreshUserInterfaceLayout === 'function') refreshUserInterfaceLayout();
+        if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
+
+        if (typeof logUserAction === 'function') {
+            logUserAction('Đã -1 lượt đi cho toàn bộ [ ' + team.name.toUpperCase() + ' ] (' + updatedCount + ' tài khoản)');
+        }
+    }
+}
+
 function handleLineupSelectChange(teamId, slotIndex, selectedMemberId) {
     if (typeof bindSelectionToLineupIndexSlot === 'function') {
         bindSelectionToLineupIndexSlot(teamId, slotIndex, selectedMemberId);
@@ -115,4 +140,5 @@ window.adjustRunsCounter = adjustRunsCounter;
 window.toggleCustomCascadeDropdown = toggleCustomCascadeDropdown;
 window.selectMemberFromCascade = selectMemberFromCascade;
 window.incrementAllLineupTeamRuns = incrementAllLineupTeamRuns;
+window.decrementAllLineupTeamRuns = decrementAllLineupTeamRuns;
 window.handleLineupSelectChange = handleLineupSelectChange;
