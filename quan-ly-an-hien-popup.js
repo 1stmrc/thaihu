@@ -3,7 +3,7 @@
 // Con của file: index.html
 
 const POPUP_MASTER_VISIBILITY_KEY = 'MASTER_HIDE_ALL_POPUPS_V2';
-const POPUP_TAB_MATRIX_CONFIG_KEY = 'MASTER_POPUP_TAB_MATRIX_V2';
+const POPUP_TAB_MATRIX_CONFIG_KEY = 'MASTER_POPUP_TAB_MATRIX_V3';
 
 // Danh sách 6 Tab chính của hệ thống
 const SYSTEM_MAIN_TABS_LIST = [
@@ -15,17 +15,35 @@ const SYSTEM_MAIN_TABS_LIST = [
     { key: 'logs', label: 'Lịch Sử', btnId: 'btn-main-tab-logs', activeClass: 'bg-cyan-600' }
 ];
 
-// Danh sách toàn bộ Popup & Bong bóng nổi trên toàn trang
+// Danh sách toàn bộ Popup & Từng nút Bong bóng nổi tách riêng trên toàn trang
 const SYSTEM_FLOATING_POPUPS_REGISTRY = [
     {
         id: 'floating-bubble-deo-container',
-        name: 'Bong bóng Nhập Đoài (Góc dưới trái)',
+        name: 'Nút Nhập Đoài (Góc dưới trái)',
         group: 'Nút Bong Bóng',
         isCardHolder: false
     },
     {
-        id: 'floating-bubble-profit-container',
-        name: 'Cụm 4 nút Nhật Ký / Thất Bại / TN / Lợi Nhuận (Góc dưới phải)',
+        id: 'floating-bubble-changelog-button',
+        name: 'Nút Nhật Ký (Góc dưới phải)',
+        group: 'Nút Bong Bóng',
+        isCardHolder: false
+    },
+    {
+        id: 'floating-bubble-failed-button',
+        name: 'Nút Báo Thất Bại (Góc dưới phải)',
+        group: 'Nút Bong Bóng',
+        isCardHolder: false
+    },
+    {
+        id: 'floating-bubble-merchant-button',
+        name: 'Nút Thương Nhân (Góc dưới phải)',
+        group: 'Nút Bong Bóng',
+        isCardHolder: false
+    },
+    {
+        id: 'floating-bubble-profit-button',
+        name: 'Nút Lợi Nhuận (Góc dưới phải)',
         group: 'Nút Bong Bóng',
         isCardHolder: false
     },
@@ -83,19 +101,29 @@ const SYSTEM_FLOATING_POPUPS_REGISTRY = [
    KHỐI 1: CẤU HÌNH MẶC ĐỊNH & ĐỌC/GHI MA TRẬN POPUP THEO TAB
    ========================================================================== */
 function getDefaultPopupTabMatrixConfig() {
+    const standardBubbles = [
+        'floating-bubble-deo-container',
+        'floating-bubble-changelog-button',
+        'floating-bubble-failed-button',
+        'floating-bubble-merchant-button',
+        'floating-bubble-profit-button',
+        'injection-deo-card-holder',
+        'injection-profit-card-holder',
+        'injection-merchant-card-holder',
+        'injection-failed-card-holder',
+        'injection-changelog-card-holder'
+    ];
+
     return {
         thaihu: [
-            'floating-bubble-deo-container',
-            'floating-bubble-profit-container',
-            'thai-hu-floating-timer-bar',
-            'injection-deo-card-holder',
-            'injection-profit-card-holder',
-            'injection-merchant-card-holder',
-            'injection-failed-card-holder',
-            'injection-changelog-card-holder'
+            ...standardBubbles,
+            'thai-hu-floating-timer-bar'
         ],
         merchant: [
-            'floating-bubble-profit-container',
+            'floating-bubble-changelog-button',
+            'floating-bubble-failed-button',
+            'floating-bubble-merchant-button',
+            'floating-bubble-profit-button',
             'merchant-bottom-left-timer-widget-zone',
             'injection-profit-card-holder',
             'injection-merchant-card-holder',
@@ -105,33 +133,9 @@ function getDefaultPopupTabMatrixConfig() {
         satthu: [
             'sat-thu-stats-floating-widget'
         ],
-        optimize: [
-            'floating-bubble-deo-container',
-            'floating-bubble-profit-container',
-            'injection-deo-card-holder',
-            'injection-profit-card-holder',
-            'injection-merchant-card-holder',
-            'injection-failed-card-holder',
-            'injection-changelog-card-holder'
-        ],
-        deo: [
-            'floating-bubble-deo-container',
-            'floating-bubble-profit-container',
-            'injection-deo-card-holder',
-            'injection-profit-card-holder',
-            'injection-merchant-card-holder',
-            'injection-failed-card-holder',
-            'injection-changelog-card-holder'
-        ],
-        logs: [
-            'floating-bubble-deo-container',
-            'floating-bubble-profit-container',
-            'injection-deo-card-holder',
-            'injection-profit-card-holder',
-            'injection-merchant-card-holder',
-            'injection-failed-card-holder',
-            'injection-changelog-card-holder'
-        ]
+        optimize: [...standardBubbles],
+        deo: [...standardBubbles],
+        logs: [...standardBubbles]
     };
 }
 
@@ -203,7 +207,6 @@ function buildPopupSplitControlButtonHTML() {
 }
 
 function mountOrSyncPopupSplitControlButton() {
-    // 1. Nếu đã có cụm nút mới trên Header -> cập nhật trạng thái màu & chữ
     let existingGroup = document.getElementById('master-popup-split-control-group');
     if (existingGroup) {
         let isHidden = isMasterPopupsHiddenState();
@@ -228,7 +231,6 @@ function mountOrSyncPopupSplitControlButton() {
         return;
     }
 
-    // 2. Tự động thế chỗ nút #btn-toggle-all-popups cũ nếu chưa dọn HTML Header
     let legacyBtn = document.getElementById('btn-toggle-all-popups');
     if (legacyBtn && legacyBtn.parentElement) {
         let wrapper = document.createElement('div');
@@ -260,7 +262,20 @@ function applyMasterFloatingPopupsEngine(forcedTabKey) {
     let matrix = getPopupTabMatrixConfig();
     let allowedIdsForCurrentTab = Array.isArray(matrix[currentTab]) ? matrix[currentTab] : [];
 
-    // Đảm bảo widget Thống kê Sát Thủ đã được tạo DOM nếu tab Sát Thủ cho phép hiện
+    // Đảm bảo khung cha ở góc dưới phải luôn mở nếu có ít nhất 1 trong 4 nút con được bật
+    let rightBarContainer = document.getElementById('floating-bubble-profit-container');
+    if (rightBarContainer) {
+        const rightButtonIds = [
+            'floating-bubble-changelog-button',
+            'floating-bubble-failed-button',
+            'floating-bubble-merchant-button',
+            'floating-bubble-profit-button'
+        ];
+        let hasAnyRightButtonAllowed = !isAllHidden && rightButtonIds.some(btnId => allowedIdsForCurrentTab.includes(btnId));
+        setElementForceVisible(rightBarContainer, hasAnyRightButtonAllowed);
+    }
+
+    // Đảm bảo widget Thống kê Sát Thủ đã được tạo DOM nếu tab hiện tại cho phép hiện
     if (!isAllHidden && allowedIdsForCurrentTab.includes('sat-thu-stats-floating-widget')) {
         let satThuEl = document.getElementById('sat-thu-stats-floating-widget');
         if (!satThuEl && typeof injectSatThuStatsPopupComponent === 'function') {
@@ -273,14 +288,11 @@ function applyMasterFloatingPopupsEngine(forcedTabKey) {
         if (!el) return;
 
         if (isAllHidden) {
-            // Đang bấm "Ẩn Popup": Ẩn sạch 100% bất kể đang mở tab nào
             setElementForceVisible(el, false);
         } else {
-            // Đang bấm "Hiện Popup": Chỉ hiện đúng những popup được cho phép ở Tab hiện tại
             let isAllowedInThisTab = allowedIdsForCurrentTab.includes(item.id);
             setElementForceVisible(el, isAllowedInThisTab);
 
-            // Riêng widget Thống kê Sát Thủ cần cập nhật vị trí và số liệu khi được phép hiện
             if (isAllowedInThisTab && item.id === 'sat-thu-stats-floating-widget') {
                 if (typeof SAT_THU_POPUP_TOP_POSITION !== 'undefined') {
                     el.style.top = SAT_THU_POPUP_TOP_POSITION;
@@ -303,7 +315,6 @@ function toggleMasterFloatingPopups() {
    KHỐI 4: LỚP BẢO VỆ CHỐNG FILE CŨ GHI ĐÈ & TỰ ĐỘNG ĐỒNG BỘ KHI ĐỔI TAB
    ========================================================================== */
 function installTopLayerPopupGuards() {
-    // 1. Khóa cứng các hàm cũ nếu vẫn còn tồn tại trong hệ thống để tránh xung đột
     window.applyAllFloatingPopupsVisibility = function () {
         applyMasterFloatingPopupsEngine();
     };
@@ -317,7 +328,6 @@ function installTopLayerPopupGuards() {
         applyMasterFloatingPopupsEngine();
     };
 
-    // 2. Bắt sự kiện chuyển tab từ thanh-dieu-huong-tab.js
     if (typeof window.setActiveMainTabUI === 'function' && !window.setActiveMainTabUI.__masterPopupWrapped) {
         let origSetActiveTab = window.setActiveMainTabUI;
         window.setActiveMainTabUI = function (activeKey) {
@@ -327,7 +337,6 @@ function installTopLayerPopupGuards() {
         window.setActiveMainTabUI.__masterPopupWrapped = true;
     }
 
-    // 3. Theo dõi DOM nhẹ để tự động áp dụng khi Header hoặc Popup động vừa được render
     let debounceTimer = null;
     const topLayerObserver = new MutationObserver(() => {
         if (debounceTimer) return;
