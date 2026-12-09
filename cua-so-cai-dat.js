@@ -1,5 +1,5 @@
 // Tên file: cua-so-cai-dat.js
-// Chức năng: Khung HTML Cài Đặt Hệ Thống - Lấy kích thước chuẩn từ Hình 1 (chứa vừa 8 dòng), khóa cứng cho tất cả các Tab, tích hợp vùng danh sách lịch sử sự kiện.
+// Chức năng: Khung HTML Cài Đặt Hệ Thống - Lấy kích thước chuẩn từ Hình 1 (chứa vừa 8 dòng), khóa cứng cho tất cả các Tab, tích hợp Sự Kiện, Cài Đặt AI và Google Drive.
 // Con của file: index.html
 
 function injectSettingsModalComponent() {
@@ -24,12 +24,14 @@ function injectSettingsModalComponent() {
                         <button onclick="closeSettingsModal()" class="text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 w-7 h-7 rounded-full flex items-center justify-center font-black text-xl transition cursor-pointer leading-none">&times;</button>
                     </div>
 
-                    <!-- THANH ĐIỀU HƯỚNG TABS -->
-                    <div class="flex border-b border-gray-800 text-xs font-bold mb-3 shrink-0">
-                        <button id="btn-modal-tab-runs" onclick="switchModalTab('modal-tab-runs')" class="flex-1 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center">Mốc Lượt</button>
-                        <button id="btn-modal-tab-faction" onclick="switchModalTab('modal-tab-faction')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300">Môn Phái</button>
-                        <button id="btn-modal-tab-colors" onclick="switchModalTab('modal-tab-colors')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300">Màu Đội Hình</button>
-                        <button id="btn-modal-tab-event" onclick="switchModalTab('modal-tab-event')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300">Sự Kiện</button>
+                    <!-- THANH ĐIỀU HƯỚNG TABS (Hỗ trợ cuộn ngang mượt mà cho 6 tab) -->
+                    <div class="flex border-b border-gray-800 text-xs font-bold mb-3 shrink-0 overflow-x-auto no-scrollbar gap-1">
+                        <button id="btn-modal-tab-runs" onclick="switchModalTab('modal-tab-runs')" class="px-2.5 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center shrink-0 whitespace-nowrap">Mốc Lượt</button>
+                        <button id="btn-modal-tab-faction" onclick="switchModalTab('modal-tab-faction')" class="px-2.5 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 shrink-0 whitespace-nowrap">Môn Phái</button>
+                        <button id="btn-modal-tab-colors" onclick="switchModalTab('modal-tab-colors')" class="px-2.5 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 shrink-0 whitespace-nowrap">Màu Đội Hình</button>
+                        <button id="btn-modal-tab-event" onclick="switchModalTab('modal-tab-event')" class="px-2.5 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 shrink-0 whitespace-nowrap">Sự Kiện</button>
+                        <button id="btn-modal-tab-ai" onclick="switchModalTab('modal-tab-ai')" class="px-2.5 py-1.5 text-gray-400 cursor-pointer text-center hover:text-cyan-300 shrink-0 whitespace-nowrap">Cài Đặt AI</button>
+                        <button id="btn-modal-tab-gdrive" onclick="switchModalTab('modal-tab-gdrive')" class="px-2.5 py-1.5 text-gray-400 cursor-pointer text-center hover:text-emerald-300 shrink-0 whitespace-nowrap">Google Drive</button>
                     </div>
 
                     <!-- THÂN CÁC TAB NỘI DUNG (CỐ ĐỊNH CHIỀU CAO CHUẨN) -->
@@ -104,13 +106,23 @@ function injectSettingsModalComponent() {
                             </div>
                         </div>
 
+                        <!-- TAB 5: CÀI ĐẶT AI (Render nội dung từ file cai-dat-ai.js) -->
+                        <div id="view-modal-tab-ai" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar">
+                            <div id="modal-tab-ai" class="w-full"></div>
+                        </div>
+
+                        <!-- TAB 6: GOOGLE DRIVE (Render nội dung từ file cai-dat-google-drive.js) -->
+                        <div id="view-modal-tab-gdrive" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar">
+                            <div id="modal-tab-gdrive" class="w-full"></div>
+                        </div>
+
                     </div>
                 </div>
 
                 <!-- FOOTER NÚT LƯU CỐ ĐỊNH Ở ĐÁY BẢNG -->
-                <div class="flex justify-end gap-2 pt-2 border-t border-gray-800 shrink-0 mt-2">
+                <div id="settings-modal-footer" class="flex justify-end gap-2 pt-2 border-t border-gray-800 shrink-0 mt-2">
                     <button onclick="closeSettingsModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-4 py-2 rounded-xl transition cursor-pointer">Đóng</button>
-                    <button onclick="commitModalMaxRunBoundSettings()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-5 py-2 rounded-xl transition shadow cursor-pointer">Lưu Cấu Hình</button>
+                    <button id="btn-commit-settings-main" onclick="commitModalMaxRunBoundSettings()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-5 py-2 rounded-xl transition shadow cursor-pointer">Lưu Cấu Hình</button>
                 </div>
 
             </div>
