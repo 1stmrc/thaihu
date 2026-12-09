@@ -1,6 +1,9 @@
 // Tên file: sao-chep-doi-hinh.js
-// Chức năng: File độc lập chuyên xử lý nút [Copy Team] và [Xóa Tất Cả TK] cho bất kỳ đội hình xếp (Lineup) nào.
+// Chức năng: File độc lập chuyên xử lý nút [Copy Team] (hiển thị bảng lưới ô kiểu Rubik chọn thẳng, không bị che, không cần cuộn) và [Xóa Tất Cả TK] cho Đội Hình Xếp.
 
+/**
+ * 1. Xóa sạch tất cả tài khoản trong team Lineup đang mở (đưa về 8 ô trống)
+ */
 function clearAllMembersInCurrentLineup() {
     if (typeof systemDatabase === 'undefined' || !systemDatabase.teams || !activeTeamId) return;
 
@@ -21,54 +24,92 @@ function clearAllMembersInCurrentLineup() {
     showLineupCopyToast("Đã làm trống toàn bộ 8 ô của đội hình [" + currentTeam.name.toUpperCase() + "]");
 }
 
+/**
+ * 2. Bật/Tắt bảng lưới kiểu Rubik hiển thị toàn bộ các team đội hình để bấm chọn ngay
+ */
 function toggleCopyLineupDropdown(btnElement) {
-    let existingMenu = document.getElementById('lineup-copy-dropdown-menu');
-    if (existingMenu) {
-        existingMenu.remove();
+    let existingOverlay = document.getElementById('lineup-rubik-copy-overlay');
+    if (existingOverlay) {
+        existingOverlay.remove();
         return;
     }
 
     if (typeof systemDatabase === 'undefined' || !systemDatabase.teams) return;
 
+    // Lọc tất cả các team Lineup khác (ngoại trừ team đang đứng hiện tại)
     let otherLineupTeams = systemDatabase.teams.filter(t => t.type === 'lineup' && t.id !== activeTeamId);
+    let currentTeam = systemDatabase.teams.find(t => t.id === activeTeamId);
+    let currentName = currentTeam ? currentTeam.name.toUpperCase() : "HIỆN TẠI";
 
-    let menu = document.createElement('div');
-    menu.id = 'lineup-copy-dropdown-menu';
-    menu.className = "absolute right-0 mt-1.5 w-52 bg-gray-900 border border-purple-500/70 rounded-lg shadow-2xl z-50 py-1 text-xs overflow-hidden";
+    // Tính tọa độ ngay dưới nút bấm để bảng nổi lên trên cùng, không bao giờ bị khung bảng che khuất
+    let rect = btnElement.getBoundingClientRect();
+    let topPos = Math.min(rect.bottom + 8, window.innerHeight - 280);
+    let leftPos = Math.max(16, Math.min(rect.left, window.innerWidth - 440));
 
+    let overlay = document.createElement('div');
+    overlay.id = 'lineup-rubik-copy-overlay';
+    overlay.className = "fixed inset-0 z-[99999] bg-black/40 backdrop-blur-[1px]";
+    overlay.onclick = function(e) {
+        if (e.target === overlay) overlay.remove();
+    };
+
+    let board = document.createElement('div');
+    board.style.top = topPos + 'px';
+    board.style.left = leftPos + 'px';
+    board.className = "fixed w-[420px] max-w-[94vw] bg-gray-950 border-2 border-purple-500 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-3.5 text-xs select-none";
+
+    let gridContentHtml = "";
     if (otherLineupTeams.length === 0) {
-        menu.innerHTML = `<div class="px-3 py-2 text-gray-500 italic text-[11px]">Không có đội hình nào khác để copy</div>`;
+        gridContentHtml = `<div class="py-6 text-center text-gray-500 italic">Không có đội hình nào khác để copy</div>`;
     } else {
-        let header = `<div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400 border-b border-gray-800 bg-gray-950/80">Chọn đội hình cần copy đè:</div>`;
-        let itemsHtml = otherLineupTeams.map(sourceTeam => {
+        let cellsHtml = otherLineupTeams.map(sourceTeam => {
             let count = (sourceTeam.memberIds || []).filter(id => id && id.trim() !== "").length;
+            let badgeColor = count === 8
+                ? "text-emerald-400 bg-emerald-950/80 border-emerald-500/40"
+                : (count > 0 ? "text-amber-300 bg-amber-950/80 border-amber-500/40" : "text-gray-500 bg-gray-900 border-gray-800");
+
             return `
                 <button type="button"
                     onclick="executeOverwriteCopyLineup('${sourceTeam.id}')"
-                    class="w-full text-left px-3 py-2 hover:bg-purple-600/30 text-gray-200 hover:text-white flex items-center justify-between transition cursor-pointer">
-                    <span class="font-bold truncate"><i class="fa-solid fa-shuffle text-purple-400 mr-1.5 text-[10px]"></i>${sourceTeam.name.toUpperCase()}</span>
-                    <span class="text-[10px] text-gray-400 font-mono bg-gray-800 px-1.5 py-0.5 rounded">${count}/8</span>
+                    class="group flex flex-col items-center justify-center p-2 rounded-xl bg-gray-900 hover:bg-purple-600 border border-gray-700 hover:border-purple-300 transition-all cursor-pointer shadow active:scale-95">
+                    <div class="flex items-center gap-1 font-black text-gray-100 group-hover:text-white text-xs truncate max-w-full">
+                        <i class="fa-solid fa-shuffle text-purple-400 group-hover:text-white text-[10px]"></i>
+                        <span class="truncate">${sourceTeam.name.toUpperCase()}</span>
+                    </div>
+                    <span class="mt-1 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded border ${badgeColor} group-hover:bg-purple-800 group-hover:text-white group-hover:border-purple-300">
+                        ${count}/8
+                    </span>
                 </button>
             `;
         }).join('');
-        menu.innerHTML = header + itemsHtml;
+
+        gridContentHtml = `<div class="grid grid-cols-4 gap-2">${cellsHtml}</div>`;
     }
 
-    btnElement.parentElement.appendChild(menu);
+    board.innerHTML = `
+        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-gray-800">
+            <div class="flex items-center gap-1.5 font-black text-purple-300 uppercase tracking-wide text-[11px]">
+                <i class="fa-solid fa-table-cells text-amber-400"></i>
+                <span>Chọn đội hình nguồn đổ vào [${currentName}]</span>
+            </div>
+            <button type="button" onclick="document.getElementById('lineup-rubik-copy-overlay').remove()"
+                class="w-6 h-6 rounded-lg bg-gray-800 hover:bg-rose-600 text-gray-400 hover:text-white flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+        ${gridContentHtml}
+    `;
 
-    setTimeout(() => {
-        document.addEventListener('click', function closeMenuOnOutsideClick(e) {
-            if (!menu.contains(e.target) && e.target !== btnElement && !btnElement.contains(e.target)) {
-                menu.remove();
-                document.removeEventListener('click', closeMenuOnOutsideClick);
-            }
-        });
-    }, 10);
+    overlay.appendChild(board);
+    document.body.appendChild(overlay);
 }
 
+/**
+ * 3. Đổ toàn bộ đội hình nguồn vào team hiện tại (Ghi đè thẳng, giữ nguyên ô trống, không hỏi)
+ */
 function executeOverwriteCopyLineup(sourceTeamId) {
-    let menu = document.getElementById('lineup-copy-dropdown-menu');
-    if (menu) menu.remove();
+    let overlay = document.getElementById('lineup-rubik-copy-overlay');
+    if (overlay) overlay.remove();
 
     if (typeof systemDatabase === 'undefined' || !systemDatabase.teams || !activeTeamId) return;
 
@@ -77,6 +118,7 @@ function executeOverwriteCopyLineup(sourceTeamId) {
 
     if (!targetTeam || !sourceTeam || targetTeam.type !== 'lineup') return;
 
+    // Sao chép mảng độc lập để sửa team mới không làm thay đổi team nguồn
     let copiedSlots = [...(sourceTeam.memberIds || [])];
     while (copiedSlots.length < 8) {
         copiedSlots.push("");
@@ -95,18 +137,21 @@ function executeOverwriteCopyLineup(sourceTeamId) {
     showLineupCopyToast(`Đã copy nguyên đội hình [${sourceTeam.name.toUpperCase()}] sang [${targetTeam.name.toUpperCase()}]`);
 }
 
+/**
+ * 4. Tạo cụm HTML 2 nút bấm gọn gàng (không bị cắt chữ trên cột Lắp Đội Hình)
+ */
 function renderLineupActionButtonsHtml() {
     return `
-        <div id="lineup-copy-clear-toolbar" class="inline-flex items-center gap-1.5 relative">
+        <div id="lineup-copy-clear-toolbar" class="inline-flex items-center gap-1 shrink-0">
             <button type="button" onclick="toggleCopyLineupDropdown(this)"
-                class="bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 border border-purple-500/60 px-2.5 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm"
-                title="Copy toàn bộ đội hình từ team khác đè vào team này">
-                <i class="fa-solid fa-copy"></i> Copy Team
+                class="bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white border border-purple-500/70 px-2 py-0.5 rounded text-[10px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm whitespace-nowrap"
+                title="Mở bảng chọn đội hình khác để copy đè vào team này">
+                <i class="fa-solid fa-table-cells"></i> Copy Team
             </button>
             <button type="button" onclick="clearAllMembersInCurrentLineup()"
-                class="bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/60 px-2.5 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm"
+                class="bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/70 px-2 py-0.5 rounded text-[10px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm whitespace-nowrap"
                 title="Xóa trống tất cả 8 tài khoản trong đội hình này">
-                <i class="fa-solid fa-eraser"></i> Xóa Tất Cả TK
+                <i class="fa-solid fa-eraser"></i> Xóa Hết
             </button>
         </div>
     `;
@@ -118,7 +163,7 @@ function showLineupCopyToast(msg) {
         return;
     }
     let toast = document.createElement('div');
-    toast.className = "fixed bottom-16 left-1/2 -translate-x-1/2 bg-purple-600 text-white font-bold px-3.5 py-1.5 rounded-lg text-[11px] z-50 shadow-2xl";
+    toast.className = "fixed bottom-16 left-1/2 -translate-x-1/2 bg-purple-600 text-white font-bold px-3.5 py-1.5 rounded-lg text-[11px] z-[100000] shadow-2xl";
     toast.innerText = msg;
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 1800);
@@ -129,7 +174,7 @@ window.toggleCopyLineupDropdown = toggleCopyLineupDropdown;
 window.executeOverwriteCopyLineup = executeOverwriteCopyLineup;
 window.renderLineupActionButtonsHtml = renderLineupActionButtonsHtml;
 
-// TỰ ĐỘNG GẮN 2 NÚT VÀO CỘT LẮP ĐỘI HÌNH MỖI KHI BẢNG ĐƯỢC VẼ
+// Tự động gắn 2 nút vào cột LẮP ĐỘI HÌNH và nới rộng cột cho vừa vặn
 (function autoInjectLineupButtons() {
     function injectButtonsToHeader() {
         let viewport = document.getElementById('active-panel-view-viewport');
@@ -140,9 +185,9 @@ window.renderLineupActionButtonsHtml = renderLineupActionButtonsHtml;
         thList.forEach(function(th) {
             if (th.textContent && th.textContent.toUpperCase().includes('LẮP ĐỘI HÌNH')) {
                 th.classList.remove('w-[190px]', 'w-[210px]');
-                th.classList.add('w-[330px]');
-                th.innerHTML = 
-                    '<div class="flex items-center justify-between gap-2">' +
+                th.classList.add('w-[285px]');
+                th.innerHTML =
+                    '<div class="flex items-center justify-between gap-1.5">' +
                         '<span class="whitespace-nowrap">LẮP ĐỘI HÌNH</span>' +
                         renderLineupActionButtonsHtml() +
                     '</div>';
