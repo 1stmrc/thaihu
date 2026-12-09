@@ -1,5 +1,5 @@
 // Tên file: popup-thong-ke-sat-thu.js
-// Chức năng: Widget Thống Kê Sát Thủ - Tọa độ hạ chuẩn xác bằng style.top (dễ tùy chỉnh), Master Hub dữ liệu chuẩn xác.
+// Chức năng: Widget Thống Kê Sát Thủ - Tọa độ hạ chuẩn xác bằng style.top (dễ tùy chỉnh), Master Hub dữ liệu chuẩn xác và giao quyền ẩn/hiện widget cho hệ thống điều khiển popup độc lập.
 // Con của file: index.html
 
 const SAT_THU_STORAGE_KEY = 'SYSTEM_SAT_THU_ANALYTICS_V1';
@@ -259,6 +259,10 @@ function injectSatThuStatsPopupComponent() {
     document.body.appendChild(widget);
     window.addEventListener('resize', updatePopupPositionAndWidth);
     updateSatThuStatsDashboardUI();
+
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine();
+    }
 }
 
 function toggleSatThuExcludeGold(isChecked) {
@@ -276,7 +280,6 @@ function showSatThuStatsPopup() {
         widget = document.getElementById('sat-thu-stats-floating-widget');
     }
     if (widget) {
-        widget.classList.remove('hidden');
         widget.style.top = SAT_THU_POPUP_TOP_POSITION;
         let toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
         let mainCard = document.getElementById('sat-thu-stats-main-card');
@@ -289,6 +292,9 @@ function showSatThuStatsPopup() {
         }
         updatePopupPositionAndWidth();
         updateSatThuStatsDashboardUI();
+    }
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine();
     }
 }
 
@@ -310,10 +316,11 @@ function toggleSatThuStatsCollapse() {
 }
 
 function hideSatThuStatsPopup() {
-    let widget = document.getElementById('sat-thu-stats-floating-widget');
-    if (widget) widget.classList.add('hidden');
     let toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
     if (toggleBtn) toggleBtn.classList.add('hidden');
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine();
+    }
 }
 
 function updateSatThuStatsDashboardUI() {
