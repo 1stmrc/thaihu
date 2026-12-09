@@ -1,5 +1,5 @@
 // Tên file: dong-co-bam-gio-thuong-nhan.js
-// Chức năng: Động cơ bấm giờ Thương Nhân - Cơ chế Timestamp Diff siêu nhẹ, tự động chốt phiên 15p (có chốt chặn chống lặp vô tận), tính thời gian trải dài thực tế, đồng bộ database JSON và tôn trọng nút Ẩn Tất Cả Popup trên Header.
+// Chức năng: Động cơ bấm giờ Thương Nhân - Cơ chế Timestamp Diff siêu nhẹ, tự động chốt phiên 15p (có chốt chặn chống lặp vô tận), tính thời gian trải dài thực tế, đồng bộ database JSON và giao quyền ẩn/hiện widget cho hệ thống điều khiển popup độc lập.
 // Con của file: index.html (Nạp sau quan-ly-thuong-nhan.js).
 
 const MERCHANT_TIMER_STORAGE_KEY = 'SYSTEM_MERCHANT_TIMER_HISTORY_DATABASE_V2';
@@ -396,7 +396,7 @@ function hookThaihuLineupTimerAutoStop() {
 }
 
 /* ==========================================================================
-   KHỐI 3: GIAO DIỆN WIDGET GÓC 7H (TÔN TRỌNG NÚT ẨN TẤT CẢ POPUP)
+   KHỐI 3: GIAO DIỆN WIDGET GÓC 7H (GIAO QUYỀN ẨN/HIỆN CHO FILE POPUP ĐỘC LẬP)
    ========================================================================== */
 function injectMerchantTimerWidget() {
     let holder = document.getElementById('merchant-bottom-left-timer-widget-zone');
@@ -430,7 +430,9 @@ function injectMerchantTimerWidget() {
     `;
 
     updateMerchantTimerDisplay();
-    syncMerchantTimerWidgetVisibility();
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine();
+    }
     hookThaihuLineupTimerAutoStop();
 }
 
@@ -452,28 +454,6 @@ function updateMerchantTimerDisplay() {
             iconEl.className = "fa-solid fa-play text-sm";
             labelEl.innerText = "Bắt Đầu Làm";
         }
-    }
-}
-
-function syncMerchantTimerWidgetVisibility() {
-    let holder = document.getElementById('merchant-bottom-left-timer-widget-zone');
-    if (!holder) return;
-
-    if (localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true') {
-        holder.classList.add('hidden');
-        return;
-    }
-
-    let btnMerchant = document.getElementById('btn-main-tab-merchant');
-    let merchantPanel = document.getElementById('tab-content-quan-ly-thuong-nhan');
-
-    let isMerchantTab = btnMerchant && btnMerchant.classList.contains('bg-amber-600') &&
-                        merchantPanel && !merchantPanel.classList.contains('hidden');
-
-    if (isMerchantTab) {
-        holder.classList.remove('hidden');
-    } else {
-        holder.classList.add('hidden');
     }
 }
 
@@ -732,11 +712,9 @@ window.addEventListener('beforeunload', () => {
     }
 });
 
-setInterval(syncMerchantTimerWidgetVisibility, 300);
 setInterval(hookThaihuLineupTimerAutoStop, 1000);
 
 window.toggleMerchantMasterTimer = toggleMerchantMasterTimer;
 window.openMerchantPerformanceStatsModal = openMerchantPerformanceStatsModal;
 window.editMerchantSessionPrompt = editMerchantSessionPrompt;
 window.deleteMerchantSessionConfirm = deleteMerchantSessionConfirm;
-window.syncMerchantTimerWidgetVisibility = syncMerchantTimerWidgetVisibility;
