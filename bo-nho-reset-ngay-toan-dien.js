@@ -1,10 +1,13 @@
 // Tên file: bo-nho-reset-ngay-toan-dien.js
-// Chức năng duy nhất: Reset toàn bộ tiến độ ngày (Thái Hư + Thương Nhân + Sát Thủ) & chống đá văng tab.
+// Chức năng duy nhất: Reset toàn bộ tiến độ ngày (Thái Hư + Thương Nhân + Sát Thủ), tự động sao lưu Drive (nếu bật) & chống đá văng tab.
 
 function resetDailyRunsOnly() {
     if (confirm("Xác nhận RESET toàn bộ tiến độ ngày hôm nay (Bao gồm Thái Hư, Thương Nhân và Sát Thủ)?")) {
-        // 1. Chốt sổ snapshot trước khi làm sạch
+        // 1. Chốt sổ snapshot local & tự động đẩy lên Google Drive (nếu đang bật chế độ sao lưu trước khi Reset)
         if (typeof saveStateToMemoryCache === 'function') saveStateToMemoryCache();
+        if (typeof getSavedGDriveConfig === 'function' && getSavedGDriveConfig().syncMode === 'daily_reset') {
+            if (typeof pushBackupToGoogleDrive === 'function') pushBackupToGoogleDrive(true);
+        }
 
         // 2. Quét qua toàn bộ danh sách thành viên để xóa sạch lượt
         if (typeof systemDatabase !== 'undefined' && systemDatabase.members) {
