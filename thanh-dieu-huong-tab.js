@@ -1,5 +1,5 @@
 // Tên file: thanh-dieu-huong-tab.js
-// Chức năng: Điều phối 6 Tab chính gọn 1 hàng ngang, mũi tên to vàng chuyển động rõ nét, chỉ hiện popup Thống Kê Sát Thủ khi ở tab Sát Thủ và tôn trọng trạng thái nút Ẩn Tất Cả Popup trên Header.
+// Chức năng: Điều phối 6 Tab chính gọn 1 hàng ngang, mũi tên to vàng chuyển động rõ nét và đồng bộ sang hệ thống quản lý Ẩn/Hiện Popup độc lập.
 // Con của file: index.html
 
 const BAT_QUAI_SVG_ICON = `
@@ -55,41 +55,9 @@ function setActiveMainTabUI(activeKey) {
         }
     });
 
-    // ẨN / HIỆN CÁC POPUP THEO TAB (TÔN TRỌNG NÚT ẨN TẤT CẢ POPUP TRÊN HEADER)
-    let isAllPopupsHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
-
-    let floatingProfits = document.getElementById('floating-bubble-profit-container');
-    let floatingDeo = document.getElementById('floating-bubble-deo-container');
-    let cardProfit = document.getElementById('floating-profit-card');
-    let cardMerchant = document.getElementById('floating-merchant-card');
-    let cardFailed = document.getElementById('floating-failed-card');
-    let cardChangelog = document.getElementById('floating-changelog-card');
-
-    if (activeKey === 'satthu' || isAllPopupsHidden) {
-        if (floatingProfits) floatingProfits.classList.add('hidden');
-        if (floatingDeo) floatingDeo.classList.add('hidden');
-        if (cardProfit) cardProfit.classList.add('hidden');
-        if (cardMerchant) cardMerchant.classList.add('hidden');
-        if (cardFailed) cardFailed.classList.add('hidden');
-        if (cardChangelog) cardChangelog.classList.add('hidden');
-    } else {
-        if (floatingProfits) floatingProfits.classList.remove('hidden');
-        if (floatingDeo) floatingDeo.classList.remove('hidden');
-    }
-
-    // Điều phối riêng popup Thống Kê Sát Thủ
-    if (activeKey === 'satthu' && !isAllPopupsHidden) {
-        if (typeof showSatThuStatsPopup === 'function') showSatThuStatsPopup();
-    } else {
-        if (typeof hideSatThuStatsPopup === 'function') hideSatThuStatsPopup();
-    }
-
-    // Đồng bộ lại trạng thái ẩn/hiện toàn cục từ Header & Timer Thương Nhân
-    if (typeof applyAllFloatingPopupsVisibility === 'function') {
-        applyAllFloatingPopupsVisibility(isAllPopupsHidden);
-    }
-    if (typeof syncMerchantTimerWidgetVisibility === 'function') {
-        syncMerchantTimerWidgetVisibility();
+    // Chuyển quyền điều khiển hiển thị popup sang hệ thống độc lập
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine(activeKey);
     }
 }
 
@@ -125,14 +93,8 @@ function handleMainTabSwitch(target) {
         if (typeof switchToActivityLogTab === 'function') switchToActivityLogTab();
     }
 
-    // Khóa lại giao diện nút 1 hàng ngang sau khi các hàm render tab con chạy xong (chống bị ghi đè class)
+    // Khóa lại giao diện nút 1 hàng ngang và đồng bộ popup sau khi các hàm render tab con chạy xong
     setActiveMainTabUI(target);
-
-    // Khóa lại trạng thái ẩn popup sau khi các hàm render tab con chạy xong
-    let isAllPopupsHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
-    if (typeof applyAllFloatingPopupsVisibility === 'function') {
-        applyAllFloatingPopupsVisibility(isAllPopupsHidden);
-    }
 }
 
 function injectMainTabsComponent() {
