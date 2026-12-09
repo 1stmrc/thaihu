@@ -1,5 +1,5 @@
 // Tên file: thuong-nhan-bang-chinh.js
-// Chức năng: Dựng khung Viewport tab Thương Nhân, thanh chuyển team con và bảng danh sách 8 tài khoản.
+// Chức năng: Dựng khung Viewport tab Thương Nhân, thanh chuyển team con, bảng danh sách 8 tài khoản và gọi file Copy chung có đèn báo Cam/Vàng Nhạt.
 
 function initMerchantViewport() {
     let viewport = document.getElementById('active-panel-view-viewport');
@@ -105,6 +105,12 @@ function renderMerchantTableBody() {
 
         let fullDisplayName = (typeof getMemberFullDisplayTitle === 'function') ? getMemberFullDisplayTitle(m, team) : m.name;
         let pureCoreName = (typeof getPureCoreAccountName === 'function') ? getPureCoreAccountName(m.name) : m.name;
+        let safeAttrName = (pureCoreName || "").replace(/"/g, '&quot;');
+
+        // Đọc trạng thái đèn báo Cam / Vàng Nhạt độc lập cho tab Thương Nhân ('merchant')
+        let copyHighlightClass = (pureCoreName && typeof getCopyButtonHighlightClass === 'function')
+            ? getCopyButtonHighlightClass(pureCoreName, 'merchant')
+            : '';
 
         let isEditing = editingMerchantMemberId === m.id;
         let isLocked = m.merchantLocked || false;
@@ -134,7 +140,7 @@ function renderMerchantTableBody() {
         if (isEditing) {
             nameCellHtml = `
                 <div class="flex items-center gap-1 w-[240px]">
-                    <input type="text" id="merchant-input-name-${m.id}" value="${pureCoreName}" class="bg-gray-800 border border-amber-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none w-[170px] font-bold shrink-0" />
+                    <input type="text" id="merchant-input-name-${m.id}" value="${safeAttrName}" class="bg-gray-800 border border-amber-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none w-[170px] font-bold shrink-0" />
                     <button onclick="saveMerchantMemberName('${m.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2 py-0.5 rounded transition text-xs flex items-center gap-1 cursor-pointer shrink-0">
                         <i class="fa-solid fa-floppy-disk"></i> Lưu
                     </button>
@@ -204,7 +210,7 @@ function renderMerchantTableBody() {
                     </button>
                 </td>
                 <td class="py-3 px-1 text-center">
-                    <button onclick="copyMerchantMemberName('${pureCoreName}')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 p-1.5 rounded-lg transition border border-gray-700 cursor-pointer hover:border-gray-500" title="Copy tên TK gốc: ${pureCoreName}">
+                    <button type="button" data-global-copy-name="${safeAttrName}" data-copy-tab="merchant" onclick="globalCopyAccountName(this, event, 'merchant')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 p-1.5 rounded-lg transition border border-gray-700 cursor-pointer hover:border-gray-500 ${copyHighlightClass}" title="Copy tên TK gốc: ${safeAttrName}">
                         <i class="fa-solid fa-copy"></i>
                     </button>
                 </td>
