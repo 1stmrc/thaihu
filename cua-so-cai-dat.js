@@ -1,45 +1,12 @@
 // Tên file: cai-dat-ai.js
-// Chức năng: Cấu hình Google Gemini API Key (kèm nút Mắt + Copy) & Bộ tự động trích xuất toàn bộ luật chơi + dữ liệu sống của Web để AI tự hiểu khi trả lời.
+// Chức năng: File tổng điều phối Tab Cài Đặt AI - Render giao diện và gọi về các module con (ai-bo-nho-cau-hinh.js, ai-thao-tac-key.js, ai-doc-du-lieu-web.js).
 // Con của file: index.html
-
-const AI_CONFIG_STORAGE_KEY = 'THAIHU_AI_CONFIG_V1';
-
-const DEFAULT_WEB_SYSTEM_RULES = [
-    "Bạn là trợ lý phân tích dữ liệu chuyên sâu của hệ thống Quản Lý Võ Lâm 2 (gồm 3 phân hệ: Thái Hư, Thương Nhân, Sát Thủ).",
-    "LUẬT CHƠI & CÔNG THỨC CỐT LÕI CỦA WEB:",
-    "1. Thái Hư: Lượt 1 miễn phí nhận 24 Nguyên Liệu (NL). Lượt 2 và Lượt 3 tốn 1 Vé (hoặc 50 Ngân Phiếu) mỗi lượt, nhận +48 NL/lượt. Nếu tài khoản đi đủ mốc tối đa (Max 2 hoặc Max 3 lượt) và không bị thất bại thì được Hoàn Vàng cố định (mặc định 16v/acc). Lợi nhuận = (Tổng NL * Giá NL) + Hoàn Vàng - (Số Vé tốn * Giá Vé).",
-    "2. Sự Kiện: Nếu Sự Kiện đang 'Hết hạn' hoặc 'Chưa tới', toàn bộ NL nhận được tự động ngắt về 0 (chỉ tính tiền vàng). Nếu 'Đang chạy', tính đủ NL.",
-    "3. Thương Nhân: Tính tổng chuyến chạy, tổng vàng thu được và hiệu suất Vàng/Giờ dựa trên đồng hồ bấm giờ.",
-    "4. Sát Thủ: Theo dõi số lượt hoàn thành/thất bại, tính vàng và NL sự kiện tương ứng.",
-    "5. Quy tắc trả lời: Trả lời thẳng vào trọng tâm, tính toán chính xác bằng số liệu thực tế từ [DỮ LIỆU TRỰC TIẾP TRÊN WEB] được đính kèm bên dưới, không yêu cầu người dùng cung cấp lại giá cả hay thông số."
-].join("\n");
-
-function getSavedAIConfig() {
-    try {
-        const raw = localStorage.getItem(AI_CONFIG_STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            return {
-                apiKey: parsed.apiKey || '',
-                temperature: parsed.temperature || '0.2',
-                autoAnalyze: !!parsed.autoAnalyze,
-                systemPrompt: parsed.systemPrompt || DEFAULT_WEB_SYSTEM_RULES
-            };
-        }
-    } catch (e) {}
-    return {
-        apiKey: '',
-        temperature: '0.2',
-        autoAnalyze: false,
-        systemPrompt: DEFAULT_WEB_SYSTEM_RULES
-    };
-}
 
 function renderModalTabAISettings() {
     const container = document.getElementById('modal-tab-ai');
     if (!container) return;
 
-    const cfg = getSavedAIConfig();
+    const cfg = (typeof getSavedAIConfig === 'function') ? getSavedAIConfig() : { apiKey: '', temperature: '0.2', autoAnalyze: false, systemPrompt: '' };
 
     container.innerHTML = `
         <div class="space-y-3 text-xs text-gray-200 pr-1">
@@ -115,52 +82,25 @@ function renderModalTabAISettings() {
     `;
 }
 
-function toggleAIKeyVisibility() {
-    const input = document.getElementById('ai-cfg-apikey');
-    const icon = document.getElementById('ai-key-eye-icon');
-    if (!input) return;
-    if (input.type === 'password') {
-        input.type = 'text';
-        if (icon) icon.className = 'fa-solid fa-eye-slash text-amber-400';
-    } else {
-        input.type = 'password';
-        if (icon) icon.className = 'fa-solid fa-eye';
-    }
-}
-
-function copyAIKeyToClipboard() {
-    const input = document.getElementById('ai-cfg-apikey');
-    const icon = document.getElementById('ai-key-copy-icon');
-    if (!input || !input.value.trim()) {
-        alert('Chưa có API Key để copy!');
-        return;
-    }
-    navigator.clipboard.writeText(input.value.trim()).then(() => {
-        if (icon) icon.className = 'fa-solid fa-check text-emerald-400';
-        if (typeof showSystemToastNotification === 'function') {
-            showSystemToastNotification('📋 Đã copy Gemini API Key vào bộ nhớ tạm!', 'success');
-        }
-        setTimeout(() => {
-            if (icon) icon.className = 'fa-regular fa-copy';
-        }, 1500);
-    });
-}
-
 function resetDefaultWebRulesPrompt() {
     const promptEl = document.getElementById('ai-cfg-prompt');
-    if (promptEl) {
+    if (promptEl && typeof DEFAULT_WEB_SYSTEM_RULES !== 'undefined') {
         promptEl.value = DEFAULT_WEB_SYSTEM_RULES;
     }
 }
 
 function saveAIConfigSettings() {
+    const defaultRules = (typeof DEFAULT_WEB_SYSTEM_RULES !== 'undefined') ? DEFAULT_WEB_SYSTEM_RULES : '';
     const configData = {
         apiKey: (document.getElementById('ai-cfg-apikey')?.value || '').trim(),
         temperature: document.getElementById('ai-cfg-temp')?.value || '0.2',
-        systemPrompt: (document.getElementById('ai-cfg-prompt')?.value || DEFAULT_WEB_SYSTEM_RULES).trim(),
+        systemPrompt: (document.getElementById('ai-cfg-prompt')?.value || defaultRules).trim(),
         autoAnalyze: document.getElementById('ai-cfg-auto')?.checked || false
     };
-    localStorage.setItem(AI_CONFIG_STORAGE_KEY, JSON.stringify(configData));
+
+    if (typeof saveAIConfigToStorage === 'function') {
+        saveAIConfigToStorage(configData);
+    }
 
     const badge = document.getElementById('ai-key-status-badge');
     if (badge) {
@@ -177,105 +117,6 @@ function saveAIConfigSettings() {
     }
 }
 
-async function testGeminiKeyConnection() {
-    const apiKey = (document.getElementById('ai-cfg-apikey')?.value || '').trim();
-    const resLabel = document.getElementById('ai-test-result');
-
-    if (!apiKey) {
-        if (resLabel) resLabel.innerHTML = '<span class="text-rose-400 font-bold">Vui lòng dán Key trước!</span>';
-        return;
-    }
-
-    if (resLabel) resLabel.innerHTML = '<span class="text-amber-300">Đang kiểm tra với Google...</span>';
-
-    try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: 'Ok' }] }] })
-        });
-        if (resp.ok) {
-            if (resLabel) resLabel.innerHTML = '<span class="text-emerald-400 font-bold">✔ Key hoạt động tốt!</span>';
-        } else {
-            const errData = await resp.json().catch(() => ({}));
-            const msg = errData?.error?.message || 'Key không hợp lệ hoặc hết hạn mức!';
-            if (resLabel) resLabel.innerHTML = `<span class="text-rose-400 font-bold">✖ Lỗi: ${msg}</span>`;
-        }
-    } catch (e) {
-        if (resLabel) resLabel.innerHTML = '<span class="text-rose-400 font-bold">✖ Lỗi kết nối mạng!</span>';
-    }
-}
-
-// ============================================================================
-// BỘ TRÍCH XUẤT NGỮ CẢNH TOÀN BỘ WEB (DÙNG CHO BOX CHAT AI GỌI KHI HỎI)
-// ============================================================================
-function buildFullWebContextForAI() {
-    const cfg = getSavedAIConfig();
-    const matPrice = document.getElementById('input-material-price')?.value || localStorage.getItem('HEADER_MAT_PRICE') || '0.25';
-    const goldRate = document.getElementById('input-gold-rate')?.value || localStorage.getItem('HEADER_GOLD_RATE') || '155.000';
-    const ticketPrice = document.getElementById('input-ticket-price')?.value || localStorage.getItem('HEADER_TICKET_PRICE') || '24';
-    const refundPrice = document.getElementById('input-refund-price')?.value || localStorage.getItem('HEADER_REFUND_PRICE') || '16';
-
-    let eventInfo = 'Không rõ';
-    if (typeof EventManager !== 'undefined') {
-        const ev = EventManager.getActiveEvent();
-        if (ev) {
-            const today = (typeof getVietnamCurrentDateString === 'function') ? getVietnamCurrentDateString() : new Date().toISOString().slice(0, 10);
-            const activeState = (today >= ev.startDate && today <= ev.endDate) ? 'ĐANG CHẠY (Có tính NL)' : 'HẾT HẠN / CHƯA TỚI (Ngắt NL = 0)';
-            eventInfo = `${ev.name} (${ev.startDate} -> ${ev.endDate}) | Trạng thái: ${activeState}`;
-        }
-    }
-
-    let summaryLines = [];
-    if (typeof systemDatabase !== 'undefined' && systemDatabase.members) {
-        const members = Object.values(systemDatabase.members).filter(m => m && m.name);
-        let totalTHRuns = 0, totalTHMax = 0, totalTNRuns = 0, totalSTRuns = 0;
-        let richNPList = [];
-        let remainingTHList = [];
-
-        members.forEach(m => {
-            const cur = m.currentRuns || 0;
-            const max = m.maxRuns || 3;
-            totalTHRuns += cur;
-            totalTHMax += max;
-            totalTNRuns += (m.merchantRuns || 0);
-            totalSTRuns += (m.satThuRuns || 0);
-
-            if ((m.nganPhieu || 0) >= 50) {
-                richNPList.push(`${m.name}(${m.nganPhieu}NP)`);
-            }
-            if (cur < max) {
-                remainingTHList.push(`${m.name}[${cur}/${max}]`);
-            }
-        });
-
-        summaryLines.push(`- Tổng số tài khoản đang quản lý: ${members.length} acc.`);
-        summaryLines.push(`- Tiến độ Thái Hư hôm nay: Đã đi ${totalTHRuns}/${totalTHMax} lượt. Còn ${remainingTHList.length} acc chưa đi hết lượt.`);
-        summaryLines.push(`- Tiến độ Thương Nhân hôm nay: Đã chạy ${totalTNRuns} chuyến.`);
-        summaryLines.push(`- Tiến độ Sát Thủ hôm nay: Đã hoàn thành ${totalSTRuns} lượt.`);
-        summaryLines.push(`- Danh sách acc dư Ngân Phiếu (>=50 NP): ${richNPList.length > 0 ? richNPList.join(', ') : 'Không có'}.`);
-    }
-
-    return [
-        "=== CHỈ THỊ HỆ THỐNG ===",
-        cfg.systemPrompt,
-        "",
-        "=== DỮ LIỆU TRỰC TIẾP TRÊN WEB HIỆN TẠI ===",
-        `- Giá Nguyên Liệu (NL): ${matPrice} vàng/cái`,
-        `- Tỷ giá quy đổi: ${goldRate} VNĐ / 1.000 vàng`,
-        `- Giá Vé Thái Hư: ${ticketPrice} vàng/vé`,
-        `- Tiền Hoàn Vàng khi đi đủ Max lượt: ${refundPrice} vàng/acc`,
-        `- Sự Kiện hiện hành: ${eventInfo}`,
-        ...summaryLines
-    ].join("\n");
-}
-
 window.renderModalTabAISettings = renderModalTabAISettings;
-window.toggleAIKeyVisibility = toggleAIKeyVisibility;
-window.copyAIKeyToClipboard = copyAIKeyToClipboard;
 window.resetDefaultWebRulesPrompt = resetDefaultWebRulesPrompt;
 window.saveAIConfigSettings = saveAIConfigSettings;
-window.testGeminiKeyConnection = testGeminiKeyConnection;
-window.getSavedAIConfig = getSavedAIConfig;
-window.buildFullWebContextForAI = buildFullWebContextForAI;
