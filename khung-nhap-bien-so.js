@@ -1,9 +1,9 @@
 // Tên file: khung-nhap-bien-so.js
-// Chức năng: Ép chia đôi Header 50/50, bảo vệ bộ nhớ bền vững (khóa ưu tiên localStorage), tích hợp nút mũi tên sổ/gập (Collapse/Expand) tối ưu màn hình phụ, nút Ẩn/Hiện toàn bộ Popup nổi, nút [Bật Auto-Save] liên kết file trực tiếp, liên kết Reset Ngày toàn diện (Thái Hư + Thương Nhân + Sát Thủ) và chống đá văng tab.
+// Chức năng: Ép chia đôi Header 50/50, bảo vệ bộ nhớ bền vững (khóa ưu tiên localStorage), tích hợp nút mũi tên sổ/gập (Collapse/Expand) tối ưu màn hình phụ, hiển thị cụm nút liền khối [Ẩn/Hiện Popup | ⚙️] từ hệ thống điều khiển độc lập, nút [Bật Auto-Save] liên kết file trực tiếp, liên kết Reset Ngày toàn diện (Thái Hư + Thương Nhân + Sát Thủ) và chống đá văng tab.
 // Con của file: index.html (Được nạp trực tiếp vào thẻ div #injection-header-container trong index.html).
 
 /* ==========================================================================
-   KHỐI 1: KHỞI TẠO VÀ RENDER HEADER (HỖ TRỢ THU GỌN, ẨN POPUP VÀ BẢO TOÀN DỮ LIỆU)
+   KHỐI 1: KHỞI TẠO VÀ RENDER HEADER (HỖ TRỢ THU GỌN VÀ BẢO TOÀN DỮ LIỆU)
    ========================================================================== */
 function injectHeaderComponent() {
     let container = document.getElementById('injection-header-container');
@@ -15,14 +15,28 @@ function injectHeaderComponent() {
     let savedTicketPrice = localStorage.getItem('HEADER_TICKET_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.ticketPrice ? systemDatabase.ticketPrice : "24");
     let savedRefundPrice = localStorage.getItem('HEADER_REFUND_PRICE') || (typeof systemDatabase !== 'undefined' && systemDatabase.refundPrice ? systemDatabase.refundPrice : "16");
 
-    // 2. ĐỌC TRẠNG THÁI GẬP/MỞ HEADER & ẨN/HIỆN POPUP
+    // 2. ĐỌC TRẠNG THÁI GẬP/MỞ HEADER
     let isCollapsed = localStorage.getItem('HEADER_COLLAPSED_STATE') === 'true';
-    let isPopupsHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
+
+    // 3. LẤY HTML CỤM NÚT LIỀN KHỐI [ẨN/HIỆN POPUP | ⚙️] TỪ FILE ĐỘC LẬP
+    let popupSplitControlHTML = (typeof buildPopupSplitControlButtonHTML === 'function')
+        ? buildPopupSplitControlButtonHTML()
+        : `
+            <div id="master-popup-split-control-group" class="inline-flex items-stretch rounded overflow-hidden shadow-sm select-none" onclick="event.stopPropagation()">
+                <button type="button" id="btn-master-toggle-popups" onclick="if(typeof toggleMasterFloatingPopups==='function') toggleMasterFloatingPopups()" class="bg-gray-700/90 hover:bg-gray-600 text-amber-300 border-gray-600/70 px-2 py-0.5 text-[11px] font-bold flex items-center gap-1 transition border border-r-0 rounded-l cursor-pointer" title="Ẩn toàn bộ popup hoặc hiện các popup được phép ở Tab này">
+                    <i id="master-toggle-popups-icon" class="fa-solid fa-eye-slash"></i>
+                    <span id="master-toggle-popups-text">Ẩn Popup</span>
+                </button>
+                <button type="button" id="btn-master-popup-settings" onclick="if(typeof openPopupVisibilitySettingsModal==='function') openPopupVisibilitySettingsModal()" class="bg-gray-800 hover:bg-gray-600 text-gray-300 hover:text-amber-300 border-gray-600/70 px-1.5 py-0.5 text-[11px] font-bold flex items-center justify-center transition border rounded-r cursor-pointer" title="Cài đặt chọn Popup được phép hiện theo từng Tab">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        `;
 
     container.innerHTML = `
         <header class="shrink-0 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-xl shadow-xl mb-2.5 z-10 select-none transition-all duration-200">
             
-            <!-- THANH ĐIỀU KHIỂN THU GỌN / MỞ RỘNG HEADER & ẨN POPUP -->
+            <!-- THANH ĐIỀU KHIỂN THU GỌN / MỞ RỘNG HEADER & CỤM NÚT POPUP -->
             <div class="flex items-center justify-between pb-1 ${isCollapsed ? '' : 'border-b border-gray-700/60 mb-2'} cursor-pointer" onclick="toggleHeaderCollapseState()" title="Nhấn để Ẩn/Hiện toàn bộ khung cấu hình biến số">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-sliders text-amber-400 text-xs"></i>
@@ -33,11 +47,8 @@ function injectHeaderComponent() {
                 </div>
 
                 <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-                    <!-- NÚT ẨN / HIỆN TẤT CẢ POPUP NỔI -->
-                    <button type="button" id="btn-toggle-all-popups" onclick="toggleAllFloatingPopups()" class="${isPopupsHidden ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-400/60' : 'bg-gray-700/80 hover:bg-gray-600 text-amber-300 border-gray-600/50'} px-2 py-0.5 rounded text-[11px] font-bold flex items-center gap-1 transition border cursor-pointer" title="Ẩn hoặc hiện toàn bộ các nút nổi và khung popup ở góc dưới màn hình">
-                        <i id="toggle-all-popups-icon" class="fa-solid ${isPopupsHidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                        <span id="toggle-all-popups-text">${isPopupsHidden ? 'Hiện Popup' : 'Ẩn Popup'}</span>
-                    </button>
+                    <!-- CỤM NÚT LIỀN KHỐI [ẨN/HIỆN POPUP | ⚙️] -->
+                    ${popupSplitControlHTML}
 
                     <!-- NÚT THU GỌN / MỞ RỘNG HEADER -->
                     <button type="button" onclick="toggleHeaderCollapseState()" class="bg-gray-700/80 hover:bg-gray-600 text-cyan-300 px-2 py-0.5 rounded text-[11px] font-bold flex items-center gap-1 transition border border-gray-600/50 cursor-pointer">
@@ -115,14 +126,16 @@ function injectHeaderComponent() {
         </header>
     `;
 
-    // GẮN LISTENER TRỰC TIẾP ĐỂ LƯU TỨC THÌ & ÁP DỤNG TRẠNG THÁI ẨN POPUP
+    // GẮN LISTENER TRỰC TIẾP ĐỂ LƯU TỨC THÌ & ĐỒNG BỘ HỆ THỐNG POPUP ĐỘC LẬP
     attachHeaderInputAutoSaveListeners();
     syncSavedHeaderDataIntoSystem();
-    applyAllFloatingPopupsVisibility(isPopupsHidden);
+    if (typeof applyMasterFloatingPopupsEngine === 'function') {
+        applyMasterFloatingPopupsEngine();
+    }
 }
 
 /* ==========================================================================
-   KHỐI 2: HÀM ĐIỀU KHIỂN THU GỌN HEADER & ẨN / HIỆN TOÀN BỘ POPUP NỔI
+   KHỐI 2: HÀM ĐIỀU KHIỂN THU GỌN / MỞ RỘNG HEADER
    ========================================================================== */
 function toggleHeaderCollapseState() {
     let contentWrapper = document.getElementById('header-main-collapsible-wrapper');
@@ -150,62 +163,6 @@ function toggleHeaderCollapseState() {
         if (preview) preview.classList.add('hidden');
         localStorage.setItem('HEADER_COLLAPSED_STATE', 'false');
     }
-}
-
-function applyAllFloatingPopupsVisibility(shouldHide) {
-    const targetIds = [
-        'floating-bubble-deo-container',
-        'floating-bubble-profit-container',
-        'injection-deo-card-holder',
-        'injection-profit-card-holder',
-        'injection-merchant-card-holder',
-        'injection-failed-card-holder',
-        'injection-changelog-card-holder',
-        'merchant-bottom-left-timer-widget-zone',
-        'sat-thu-stats-floating-widget',
-        'thai-hu-floating-timer-bar'
-    ];
-
-    targetIds.forEach(id => {
-        let el = document.getElementById(id);
-        if (!el) return;
-        if (shouldHide) {
-            if (el.style.display !== 'none') {
-                el.style.setProperty('display', 'none', 'important');
-            }
-        } else {
-            if (el.style.display === 'none') {
-                el.style.removeProperty('display');
-            }
-        }
-    });
-
-    if (!shouldHide && typeof syncMerchantTimerWidgetVisibility === 'function') {
-        syncMerchantTimerWidgetVisibility();
-    }
-
-    let btn = document.getElementById('btn-toggle-all-popups');
-    let icon = document.getElementById('toggle-all-popups-icon');
-    let text = document.getElementById('toggle-all-popups-text');
-
-    if (btn && icon && text) {
-        if (shouldHide) {
-            btn.className = "bg-amber-600 hover:bg-amber-500 text-white border-amber-400/60 px-2 py-0.5 rounded text-[11px] font-bold flex items-center gap-1 transition border cursor-pointer";
-            icon.className = "fa-solid fa-eye";
-            text.textContent = "Hiện Popup";
-        } else {
-            btn.className = "bg-gray-700/80 hover:bg-gray-600 text-amber-300 border-gray-600/50 px-2 py-0.5 rounded text-[11px] font-bold flex items-center gap-1 transition border cursor-pointer";
-            icon.className = "fa-solid fa-eye-slash";
-            text.textContent = "Ẩn Popup";
-        }
-    }
-}
-
-function toggleAllFloatingPopups() {
-    let currentlyHidden = localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true';
-    let nextState = !currentlyHidden;
-    localStorage.setItem('HIDE_ALL_FLOATING_POPUPS', nextState ? 'true' : 'false');
-    applyAllFloatingPopupsVisibility(nextState);
 }
 
 /* ==========================================================================
@@ -293,12 +250,7 @@ function syncSavedHeaderDataIntoSystem() {
 }
 
 window.addEventListener('load', () => {
-    setTimeout(() => {
-        syncSavedHeaderDataIntoSystem();
-        if (localStorage.getItem('HIDE_ALL_FLOATING_POPUPS') === 'true') {
-            applyAllFloatingPopupsVisibility(true);
-        }
-    }, 50);
+    setTimeout(syncSavedHeaderDataIntoSystem, 50);
 });
 
 /* ==========================================================================
@@ -421,7 +373,5 @@ function executeDailyResetPipeline() {
 window.executeDailyResetPipeline = executeDailyResetPipeline;
 window.injectHeaderComponent = injectHeaderComponent;
 window.toggleHeaderCollapseState = toggleHeaderCollapseState;
-window.toggleAllFloatingPopups = toggleAllFloatingPopups;
-window.applyAllFloatingPopupsVisibility = applyAllFloatingPopupsVisibility;
 window.saveHeaderInputsState = saveHeaderInputsState;
 window.syncSavedHeaderDataIntoSystem = syncSavedHeaderDataIntoSystem;
