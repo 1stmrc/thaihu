@@ -2,66 +2,86 @@
 (function () {
   const BTN_ID = 'btn-toggle-thai-hu-header';
   let isCollapsed = false;
+  let rafPending = false;
 
-  // Tìm chính xác hàng chứa các tab (THÁI HƯ ... LỊCH SỬ)
-  function getTabRow() {
-    const btns = Array.from(document.querySelectorAll('button, a, div'));
-    let thaiHuBtn = null;
-    let lichSuBtn = null;
-
-    for (const el of btns) {
-      if (el.children.length > 3) continue;
-      const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
-      if (!thaiHuBtn && (t === 'THÁI HƯ' || t.startsWith('THÁI HƯ '))) thaiHuBtn = el;
-      if (!lichSuBtn && t.includes('LỊCH SỬ')) lichSuBtn = el;
-      if (thaiHuBtn && lichSuBtn) break;
+  // Tìm chính xác thẻ <button> (hoặc tab clickable) theo chữ
+  function findTabButton(keyword) {
+    const els = document.querySelectorAll('button, [role="tab"], a, div, span');
+    for (const el of els) {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (txt === keyword || txt.startsWith(keyword + ' ')) {
+        const btn = el.closest('button, [role="tab"], a') || el;
+        if (btn.offsetWidth > 0 || isCollapsed) return btn;
+      }
     }
-
-    if (!thaiHuBtn || !lichSuBtn) return null;
-
-    let row = thaiHuBtn.parentElement;
-    while (row && row !== document.body) {
-      if (row.contains(lichSuBtn)) break;
-      row = row.parentElement;
-    }
-    return { thaiHuBtn, lichSuBtn, tabRow: row };
+    return null;
   }
 
-  // Tìm hàng Team chính (A, B, C... + Thêm Team) và hàng Đội hình (1..8)
-  function getTeamRows(tabRow) {
-    let addBtn = null;
+  // Tìm thanh ngang chứa các tab chính (THÁI HƯ ... LỊCH SỬ)
+  function getTabContainer(thaiHuBtn, lichSuBtn) {
+    if (!thaiHuBtn || !lichSuBtn) return null;
+    let p = thaiHuBtn.parentElement;
+    while (p && p !== document.body) {
+      if (p.contains(lichSuBtn)) return p;
+      p = p.parentElement;
+    }
+    return thaiHuBtn.parentElement;
+  }
+
+  // Tìm hàng Team Thái Hư (A, B, C... + Thêm Team) và hàng Đội hình (1..8)
+  function getTeamAndFormationRows(tabContainer) {
+    let addTeamBtn = null;
     for (const b of document.querySelectorAll('button')) {
       if ((b.textContent || '').includes('Thêm Team')) {
-        addBtn = b;
+        addTeamBtn = b;
         break;
       }
     }
-    if (!addBtn) return { teamRow: null, formationRow: null };
+    if (!addTeamBtn) return { teamRow: null, formationRow: null };
 
-    let teamRow = addBtn.parentElement;
+    let teamRow = addTeamBtn.parentElement;
     while (teamRow && teamRow !== document.body) {
-      if (tabRow && teamRow.parentElement === tabRow.parentElement) break;
-      if (teamRow.offsetWidth > 400 && teamRow.offsetHeight < 90) break;
+      if (tabContainer && teamRow.parentElement === tabContainer.parentElement) break;
+      if (teamRow.offsetHeight > 25 && teamRow.offsetHeight < 95 && teamRow.offsetWidth > 400) break;
       teamRow = teamRow.parentElement;
     }
 
-    const formationRow = teamRow ? teamRow.nextElementSibling : null;
+    // Hàng kế tiếp teamRow (không chứa bảng dữ liệu) chính là hàng Đội hình 1..8
+    let formationRow = teamRow ? teamRow.nextElementSibling : null;
+    while (formationRow && formationRow.tagName === 'TABLE') {
+      formationRow = formationRow.nextElementSibling;
+    }
+
     return { teamRow, formationRow };
   }
 
-  // Kiểm tra đang đứng ở tab THÁI HƯ
-  function isInThaiHu(thaiHuBtn, lichSuBtn) {
-    if (!thaiHuBtn || !lichSuBtn) return false;
+  // Kiểm tra có đang đứng ở tab THÁI HƯ không
+  function isInThaiHuTab(thaiHuBtn, otherBtn) {
+    if (!thaiHuBtn) return false;
+
     const cls = (thaiHuBtn.className || '').toLowerCase();
-    if (cls.includes('bg-blue') || cls.includes('active') || cls.includes('selected')) {
+    if (
+      cls.includes('bg-blue') ||
+      cls.includes('bg-sky') ||
+      cls.includes('bg-indigo') ||
+      cls.includes('active') ||
+      cls.includes('selected')
+    ) {
       return true;
     }
-    const bg1 = window.getComputedStyle(thaiHuBtn).backgroundColor;
-    const bg2 = window.getComputedStyle(lichSuBtn).backgroundColor;
-    return Boolean(bg1 && bg2 && bg1 !== bg2 && bg1 !== 'rgba(0, 0, 0, 0)');
+
+    if (otherBtn) {
+      const bg1 = window.getComputedStyle(thaiHuBtn).backgroundColor;
+      const bg2 = window.getComputedStyle(otherBtn).backgroundColor;
+      if (bg1 && bg2 && bg1 !== bg2 && bg1 !== 'rgba(0, 0, 0, 0)') {
+        return true;
+      }
+    }
+
+    return false;
   }
 
-  function getButton() {
+  function getOrCreateButton() {
     let btn = document.getElementById(BTN_ID);
     if (!btn) {
       btn = document.createElement('button');
@@ -84,6 +104,15 @@
         flexShrink: '0'
       });
 
+      btn.addEventListener('mouseenter', () => {
+        btn.style.backgroundColor = '#2b3448';
+        btn.style.borderColor = '#60a5fa';
+      });
+      btn.addEventListener('mouseleave', () => {
+        btn.style.backgroundColor = '#1e2433';
+        btn.style.borderColor = 'rgba(148, 163, 184, 0.45)';
+      });
+
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -94,32 +123,37 @@
     return btn;
   }
 
-  function appendToRowRight(btn, row) {
+  // Gắn nút vào cuối một hàng ngang và đẩy sát mép phải
+  function placeAtEndOfRow(btn, row) {
     if (!btn || !row) return;
     const cs = window.getComputedStyle(row);
     if (!cs.display.includes('flex')) {
       row.style.display = 'flex';
       row.style.alignItems = 'center';
     }
+    row.style.width = '100%';
     if (btn.parentElement !== row || row.lastElementChild !== btn) {
       row.appendChild(btn);
     }
   }
 
   function syncUI() {
-    const info = getTabRow();
-    if (!info || !info.tabRow) return;
+    const thaiHuBtn = findTabButton('THÁI HƯ');
+    const thuongNhanBtn = findTabButton('THƯƠNG NHÂN');
+    const lichSuBtn = findTabButton('LỊCH SỬ');
+    const tabContainer = getTabContainer(thaiHuBtn, lichSuBtn || thuongNhanBtn);
 
-    const { thaiHuBtn, lichSuBtn, tabRow } = info;
-    const { teamRow, formationRow } = getTeamRows(tabRow);
-    const btn = getButton();
-    const onThaiHu = isInThaiHu(thaiHuBtn, lichSuBtn);
+    if (!thaiHuBtn || !tabContainer) return;
 
-    // Nếu sang tab khác -> luôn hiện lại tabRow, teamRow và ẩn nút này
+    const { teamRow, formationRow } = getTeamAndFormationRows(tabContainer);
+    const btn = getOrCreateButton();
+    const onThaiHu = isInThaiHuTab(thaiHuBtn, thuongNhanBtn || lichSuBtn);
+
+    // Ở các tab khác -> ẩn nút này, giữ nguyên thanh tab
     if (!onThaiHu) {
       isCollapsed = false;
       btn.style.setProperty('display', 'none', 'important');
-      tabRow.style.removeProperty('display');
+      tabContainer.style.removeProperty('display');
       if (teamRow) teamRow.style.removeProperty('display');
       return;
     }
@@ -130,36 +164,41 @@
     if (isCollapsed) {
       btn.innerHTML = '<span>▼</span><span>Mở rộng</span>';
       if (formationRow) {
-        appendToRowRight(btn, formationRow);
+        placeAtEndOfRow(btn, formationRow);
       }
-      tabRow.style.setProperty('display', 'none', 'important');
+      tabContainer.style.setProperty('display', 'none', 'important');
       if (teamRow) teamRow.style.setProperty('display', 'none', 'important');
     } else {
       btn.innerHTML = '<span>▲</span><span>Thu nhỏ</span>';
-      tabRow.style.removeProperty('display');
+      tabContainer.style.removeProperty('display');
       if (teamRow) teamRow.style.removeProperty('display');
-      appendToRowRight(btn, tabRow);
+      placeAtEndOfRow(btn, tabContainer);
     }
   }
 
-  function start() {
-    // Xóa key lưu trạng thái cũ nếu còn sót
-    localStorage.removeItem('thai_hu_header_collapsed');
+  function scheduleSync() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      syncUI();
+    });
+  }
 
+  function init() {
     syncUI();
-    setInterval(() => {
-      const btn = document.getElementById(BTN_ID);
-      if (!btn || btn.offsetParent === null) {
-        syncUI();
-      }
-    }, 400);
+    setTimeout(syncUI, 150);
+    setTimeout(syncUI, 500);
 
-    document.addEventListener('click', () => setTimeout(syncUI, 50));
+    document.addEventListener('click', () => setTimeout(syncUI, 30));
+
+    const observer = new MutationObserver(scheduleSync);
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    start();
+    init();
   }
 })();
