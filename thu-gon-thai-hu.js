@@ -3,7 +3,7 @@
   const STATE_KEY = 'thai_hu_header_collapsed';
   let isCollapsed = localStorage.getItem(STATE_KEY) === '1';
 
-  // Hàm tìm thanh chứa các tab chính (THÁI HƯ, THƯƠNG NHÂN, SÁT THỦ...)
+  // 1. Tìm thanh chứa các tab chính (THÁI HƯ, THƯƠNG NHÂN, SÁT THỦ...)
   function getMainTabBar() {
     const allEls = document.querySelectorAll('button, a, div, span');
     let thuongNhanEl = null;
@@ -16,7 +16,6 @@
     }
     if (!thuongNhanEl) return null;
 
-    // Leo ngược lên tìm container hàng ngang chứa đủ các tab
     let parent = thuongNhanEl.parentElement;
     while (parent && parent !== document.body) {
       const text = parent.textContent || '';
@@ -28,45 +27,29 @@
     return thuongNhanEl.parentElement;
   }
 
-  // Hàm tìm 2 hàng bên dưới: hàng Team Thái Hư (A, B, C... + Thêm Team) và hàng Đội Hình (1..8)
-  function getTeamRows(tabBar) {
-    if (!tabBar || !tabBar.parentElement) return [];
-    const rows = [];
-
-    // 1. Tìm hàng chứa nút "+ Thêm Team"
+  // 2. Chỉ tìm hàng Team Thái Hư (A, B, C... + Thêm Team), giữ nguyên hàng Đội hình 1..8
+  function getMainTeamRow(tabBar) {
+    if (!tabBar) return null;
     const buttons = document.querySelectorAll('button');
-    let row1 = null;
     for (const btn of buttons) {
       if ((btn.textContent || '').includes('Thêm Team')) {
         let p = btn.parentElement;
         while (p && p !== document.body) {
           if (p.parentElement === tabBar.parentElement || p.offsetWidth > 500) {
-            row1 = p;
-            break;
+            return p;
           }
           p = p.parentElement;
         }
-        break;
       }
     }
-
-    if (row1) {
-      rows.push(row1);
-      // 2. Hàng ngay kế tiếp row1 chính là hàng chọn đội hình 1, 2, 3... 8
-      const row2 = row1.nextElementSibling;
-      if (row2 && !(row2.textContent || '').includes('LẬP ĐỘI HÌNH')) {
-        rows.push(row2);
-      }
-    }
-    return rows;
+    return null;
   }
 
-  // Kiểm tra xem hiện tại có đang đứng ở tab THÁI HƯ hay không
+  // 3. Kiểm tra xem hiện tại có đang ở tab THÁI HƯ không
   function isInThaiHuTab() {
     const tabBar = getMainTabBar();
     if (!tabBar) return false;
 
-    // Kiểm tra nút THÁI HƯ có class active hoặc nền màu xanh dương sáng (rgb(37, 99, 235) / #2563eb / #1d4ed8...)
     const items = tabBar.querySelectorAll('button, div, a');
     for (const item of items) {
       const txt = (item.textContent || '').trim().toUpperCase();
@@ -79,13 +62,11 @@
           cls.includes('bg-blue') ||
           (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(30, 33, 45)' && bg !== 'rgb(31, 41, 55)')
         ) {
-          // Kiểm tra thêm: bảng "LẬP ĐỘI HÌNH" đang hiển thị thì chắc chắn là tab Thái Hư
           return true;
         }
       }
     }
 
-    // Dự phòng: kiểm tra chữ "LẬP ĐỘI HÌNH" có đang hiện trên màn hình không
     const headers = document.querySelectorAll('th, div, span');
     for (const h of headers) {
       if ((h.textContent || '').trim() === 'LẬP ĐỘI HÌNH' && h.offsetParent !== null) {
@@ -95,7 +76,7 @@
     return false;
   }
 
-  // Tạo hoặc cập nhật nút Mở rộng / Thu nhỏ ở góc phải
+  // 4. Tạo nút Mở rộng / Thu nhỏ ở góc trên bên phải
   function renderToggleButton() {
     let btn = document.getElementById(BTN_ID);
     if (!btn) {
@@ -142,42 +123,46 @@
     return btn;
   }
 
-  // Áp dụng trạng thái ẩn/hiện
+  // 5. Áp dụng trạng thái ẩn/hiện
   function applyState() {
     const btn = renderToggleButton();
     const tabBar = getMainTabBar();
     if (!tabBar) return;
 
-    const teamRows = getTeamRows(tabBar);
+    const mainTeamRow = getMainTeamRow(tabBar);
     const onThaiHu = isInThaiHuTab();
 
-    // Nếu không phải tab Thái Hư -> ẩn nút này và khôi phục thanh tab chính để người dùng chuyển tab bình thường
+    // Sang tab khác -> ẩn nút và hiện lại thanh tab chính + team chính
     if (!onThaiHu) {
       btn.style.display = 'none';
       tabBar.style.display = '';
+      if (mainTeamRow && mainTeamRow.dataset.prevDisplay !== undefined) {
+        mainTeamRow.style.display = mainTeamRow.dataset.prevDisplay || '';
+      }
       return;
     }
 
-    // Đang ở tab Thái Hư -> luôn hiện nút ở góc phải
+    // Đang ở tab Thái Hư -> hiện nút
     btn.style.display = 'flex';
 
     if (isCollapsed) {
       btn.innerHTML = '<span>▼</span><span>Mở rộng</span>';
       tabBar.style.display = 'none';
-      teamRows.forEach((row) => {
-        row.dataset.prevDisplay = row.style.display || '';
-        row.style.display = 'none';
-      });
+      if (mainTeamRow) {
+        if (mainTeamRow.dataset.prevDisplay === undefined) {
+          mainTeamRow.dataset.prevDisplay = mainTeamRow.style.display || '';
+        }
+        mainTeamRow.style.display = 'none';
+      }
     } else {
       btn.innerHTML = '<span>▲</span><span>Thu nhỏ</span>';
       tabBar.style.display = '';
-      teamRows.forEach((row) => {
-        row.style.display = row.dataset.prevDisplay || '';
-      });
+      if (mainTeamRow) {
+        mainTeamRow.style.display = mainTeamRow.dataset.prevDisplay || '';
+      }
     }
   }
 
-  // Khởi chạy và theo dõi mỗi khi người dùng bấm chuyển tab
   function init() {
     applyState();
     document.addEventListener('click', () => {
