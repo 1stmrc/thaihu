@@ -1,82 +1,79 @@
 // Tên file: theo-doi-thay-doi-du-lieu.js
-// Chức năng duy nhất: Phát hiện thay đổi dữ liệu/cấu hình/UI thật và báo ngay lập tức.
+// Chức năng duy nhất: Bắt thay đổi thật thông qua hệ thống ghi nhật ký/lịch sử của web
+// và báo ngay lập tức (không chờ 5s, không cần sửa rải rác từng module).
 
 (function () {
-  let anhChupHienTai = "";
   let dangNapDuLieuTuXa = false;
   let langNgheCallback = null;
+  let soLuongDongLichSuCu = -1;
 
-  function layAnhChupDuLieu() {
-    try {
-      const dbStr = typeof systemDatabase !== "undefined" ? JSON.stringify(systemDatabase) : "";
-      const keys = Object.keys(localStorage)
-        .filter((k) => !/tab|activetab|currenttab|ui_tab|view/i.test(k))
-        .sort();
-      const lsStr = keys.map((k) => `${k}:${localStorage.getItem(k)}`).join("|");
-      return `${dbStr}##${lsStr}`;
-    } catch (_) {
-      return String(Date.now());
-    }
+  // Bỏ qua các dòng lịch sử chỉ mang tính thông báo thuần túy nếu cần
+  function laHanhDongCoThayDoi(noiDung) {
+    const txt = String(noiDung || "").trim().toLowerCase();
+    if (!txt) return false;
+    if (/^(đã xem|mở tab|chuyển tab)/i.test(txt)) return false;
+    return true;
   }
 
-  function dongBoAnhChup() {
-    anhChupHienTai = layAnhChupDuLieu();
-  }
-
-  function kiemTraVaBaoThayDoi() {
+  function kichHoatNgay(noiDung) {
     if (dangNapDuLieuTuXa) return;
-    const anhChupMoi = layAnhChupDuLieu();
-    if (anhChupMoi !== anhChupHienTai) {
-      anhChupHienTai = anhChupMoi;
-      if (typeof langNgheCallback === "function") {
-        langNgheCallback();
-      }
+    if (noiDung && !laHanhDongCoThayDoi(noiDung)) return;
+    if (typeof langNgheCallback === "function") {
+      langNgheCallback(noiDung || "");
     }
   }
 
-  document.addEventListener(
-    "change",
-    (e) => {
-      if (e.target && e.target.matches("input, select, textarea")) {
-        kiemTraVaBaoThayDoi();
-      }
-    },
-    true
-  );
+  // Móc trực tiếp vào logUserAction nếu hàm này tồn tại trên trang
+  function ganHookNhatKy() {
+    if (typeof window.logUserAction === "function" && !window.logUserAction._daGanHookDrive) {
+      const hamGoc = window.logUserAction;
+      const hamMoi = function (message, ...rest) {
+        const kq = hamGoc.apply(this, [message, ...rest]);
+        kichHoatNgay(message);
+        return kq;
+      };
+      hamMoi._daGanHookDrive = true;
+      window.logUserAction = hamMoi;
+    }
+  }
 
-  document.addEventListener(
-    "click",
-    (e) => {
-      const el = e.target.closest("button, [role='tab'], .tab-btn, [data-tab]");
-      if (!el) return;
+  // Dự phòng: theo dõi nếu bảng lịch sử có thêm dòng mới ở DOM
+  function theoDoiBangLichSu() {
+    const layCacDong = () => document.querySelectorAll("table tr, [class*='history'] tr, [id*='history'] tr");
+    const hienTai = layCacDong().length;
+    if (soLuongDongLichSuCu === -1) {
+      soLuongDongLichSuCu = hienTai;
+      return;
+    }
+    if (hienTai > soLuongDongLichSuCu) {
+      soLuongDongLichSuCu = hienTai;
+      kichHoatNgay("lich-su-moi");
+    }
+  }
 
-      const nhan = (el.innerText || el.textContent || "").trim().toLowerCase();
-      const chiChuyenTab =
-        el.matches("[role='tab'], .tab-btn, [data-tab]") ||
-        /^(tab\s|mốc lượt|môn phái|màu đội hình|sự kiện|cài đặt ai|google drive)/i.test(nhan);
+  setInterval(() => {
+    ganHookNhatKy();
+    theoDoiBangLichSu();
+  }, 400);
 
-      if (chiChuyenTab) {
-        setTimeout(dongBoAnhChup, 50);
-        return;
-      }
-
-      if (/thêm|xóa|sửa|đổi|chuyển|nạp|import|lưu|áp dụng|reset|tạo|\+|-/i.test(nhan)) {
-        setTimeout(kiemTraVaBaoThayDoi, 30);
-      }
-    },
-    true
-  );
+  window.addEventListener("DOMContentLoaded", () => {
+    ganHookNhatKy();
+    theoDoiBangLichSu();
+  });
 
   window.TheoDoiThayDoiDuLieu = {
     dangKyKhiCoThayDoi(fn) {
       langNgheCallback = fn;
     },
-    khoiTaoAnhChup: dongBoAnhChup,
-    baoCoThayDoiNgay: kiemTraVaBaoThayDoi,
+    khoiTaoAnhChup() {
+      const rows = document.querySelectorAll("table tr, [class*='history'] tr, [id*='history'] tr");
+      soLuongDongLichSuCu = rows.length;
+    },
+    baoCoThayDoiNgay: kichHoatNgay,
     datTrangThaiNapTuXa(flag) {
       dangNapDuLieuTuXa = Boolean(flag);
       if (!dangNapDuLieuTuXa) {
-        dongBoAnhChup();
+        this.khoiTaoAnhChup();
       }
     }
   };
