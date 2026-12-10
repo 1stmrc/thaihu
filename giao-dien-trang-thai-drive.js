@@ -1,73 +1,147 @@
 // Tên file: giao-dien-trang-thai-drive.js
-// Chức năng duy nhất: Tạo và cập nhật giao diện hiển thị % tiến trình, trạng thái và lần sync gần nhất.
+// Chức năng duy nhất: Hiển thị trạng thái sync Drive gọn ngay tại nút Auto-Save cũ
+// và mở bảng chi tiết khi rê chuột vào nút đó.
 
 (function () {
-  const WIDGET_ID = "drive-realtime-status-widget";
+  const TOOLTIP_ID = "drive-sync-hover-panel";
+  let trangThaiHienTai = {
+    nhan: "Drive: Sẵn sàng",
+    phanTram: 0,
+    lanDongBoCuoi: "Chưa có",
+    chiTiet: "Đang chờ thay đổi dữ liệu hoặc cấu hình."
+  };
 
-  function taoKhungTrangThai() {
-    let box = document.getElementById(WIDGET_ID);
-    if (box) return box;
+  function layNutAutoSave() {
+    return document.getElementById("btn-auto-save-link");
+  }
 
-    box = document.createElement("div");
-    box.id = WIDGET_ID;
-    box.style.cssText = [
+  function taoBangChiTiet() {
+    let panel = document.getElementById(TOOLTIP_ID);
+    if (panel) return panel;
+
+    panel = document.createElement("div");
+    panel.id = TOOLTIP_ID;
+    panel.style.cssText = [
       "position:fixed",
-      "right:14px",
-      "bottom:14px",
+      "display:none",
       "z-index:99999",
       "background:#111827",
       "color:#f9fafb",
-      "border:1px solid #374151",
+      "border:1px solid #4b5563",
       "border-radius:8px",
-      "padding:8px 12px",
+      "padding:10px 12px",
       "font-size:12px",
       "font-family:system-ui,-apple-system,sans-serif",
-      "box-shadow:0 6px 18px rgba(0,0,0,0.35)",
-      "min-width:255px",
-      "line-height:1.4"
+      "box-shadow:0 8px 24px rgba(0,0,0,0.45)",
+      "min-width:260px",
+      "max-width:340px",
+      "line-height:1.45",
+      "pointer-events:none"
     ].join(";");
 
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <span id="drive-sync-label" style="font-weight:600;color:#93c5fd;">Drive: Sẵn sàng</span>
-        <span id="drive-sync-percent" style="font-weight:700;color:#fbbf24;">0%</span>
-      </div>
-      <div style="width:100%;height:5px;background:#1f2937;border-radius:999px;overflow:hidden;margin:6px 0;">
-        <div id="drive-sync-bar" style="width:0%;height:100%;background:#3b82f6;transition:width 0.12s ease;"></div>
-      </div>
-      <div id="drive-sync-last" style="font-size:11px;color:#9ca3af;">Đã đồng bộ lần gần nhất là: Chưa có</div>
+    panel.innerHTML = `
+      <div style="font-weight:700;color:#fbbf24;margin-bottom:4px;">Chi tiết đồng bộ Google Drive</div>
+      <div id="gd-panel-status" style="color:#93c5fd;margin-bottom:4px;"></div>
+      <div id="gd-panel-progress" style="color:#e5e7eb;margin-bottom:4px;"></div>
+      <div id="gd-panel-last" style="color:#34d399;margin-bottom:4px;"></div>
+      <div id="gd-panel-note" style="font-size:11px;color:#9ca3af;border-top:1px solid #1f2937;padding-top:4px;"></div>
     `;
 
-    document.body.appendChild(box);
-    return box;
+    document.body.appendChild(panel);
+    return panel;
   }
 
-  function capNhatTienTrinh(phanTram, trangThai, mauThanh = "#3b82f6", mauChu = "#93c5fd") {
+  function datViTriBangChiTiet() {
+    const btn = layNutAutoSave();
+    const panel = taoBangChiTiet();
+    if (!btn || !panel) return;
+
+    const rect = btn.getBoundingClientRect();
+    const panelWidth = panel.offsetWidth || 270;
+    let left = rect.left;
+    if (left + panelWidth > window.innerWidth - 10) {
+      left = Math.max(10, window.innerWidth - panelWidth - 10);
+    }
+    const top = rect.bottom + 6;
+
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+  }
+
+  function renderNoiDungBangChiTiet() {
+    const panel = taoBangChiTiet();
+    const stEl = document.getElementById("gd-panel-status");
+    const prEl = document.getElementById("gd-panel-progress");
+    const lsEl = document.getElementById("gd-panel-last");
+    const ntEl = document.getElementById("gd-panel-note");
+
+    if (stEl) stEl.textContent = `Trạng thái: ${trangThaiHienTai.nhan}`;
+    if (prEl) prEl.textContent = `Tiến trình: ${trangThaiHienTai.phanTram}%`;
+    if (lsEl) lsEl.textContent = `Đồng bộ lần gần nhất: ${trangThaiHienTai.lanDongBoCuoi}`;
+    if (ntEl) ntEl.textContent = trangThaiHienTai.chiTiet;
+
+    if (panel && panel.style.display === "block") {
+      datViTriBangChiTiet();
+    }
+  }
+
+  function ganSuKienHover() {
+    const btn = layNutAutoSave();
+    const panel = taoBangChiTiet();
+    if (!btn || btn.dataset.gdHoverBound === "1") return;
+
+    btn.dataset.gdHoverBound = "1";
+    btn.addEventListener("mouseenter", () => {
+      renderNoiDungBangChiTiet();
+      panel.style.display = "block";
+      datViTriBangChiTiet();
+    });
+    btn.addEventListener("mousemove", () => {
+      if (panel.style.display === "block") datViTriBangChiTiet();
+    });
+    btn.addEventListener("mouseleave", () => {
+      panel.style.display = "none";
+    });
+  }
+
+  function taoKhungTrangThai() {
+    taoBangChiTiet();
+    ganSuKienHover();
+    const btn = layNutAutoSave();
+    if (btn) {
+      btn.className =
+        "bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/60 px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1.5 cursor-pointer";
+      btn.innerHTML = `<i class="fa-solid fa-cloud text-sky-400"></i><span id="drive-btn-text">${trangThaiHienTai.nhan} (${trangThaiHienTai.phanTram}%)</span>`;
+    }
+    return btn;
+  }
+
+  function capNhatTienTrinh(phanTram, trangThai, _mauThanh, mauChu) {
     taoKhungTrangThai();
     const pct = Math.max(0, Math.min(100, Math.round(phanTram)));
-    const labelEl = document.getElementById("drive-sync-label");
-    const pctEl = document.getElementById("drive-sync-percent");
-    const barEl = document.getElementById("drive-sync-bar");
+    trangThaiHienTai.phanTram = pct;
+    trangThaiHienTai.nhan = trangThai;
+    trangThaiHienTai.chiTiet =
+      pct === 100 && trangThai.toLowerCase().includes("thành công")
+        ? "Dữ liệu và cấu hình đã cập nhật lên Google Drive."
+        : pct === 100 && trangThai.toLowerCase().includes("lỗi")
+        ? "Gặp lỗi khi gửi lên Google Drive. Kiểm tra Console (F12) hoặc link Apps Script."
+        : "Đang gửi gói dữ liệu lên Google Drive...";
 
-    if (labelEl) {
-      labelEl.textContent = trangThai;
-      labelEl.style.color = mauChu;
+    const textEl = document.getElementById("drive-btn-text");
+    if (textEl) {
+      textEl.textContent = `${trangThai} (${pct}%)`;
+      if (mauChu) textEl.style.color = mauChu;
     }
-    if (pctEl) pctEl.textContent = `${pct}%`;
-    if (barEl) {
-      barEl.style.width = `${pct}%`;
-      barEl.style.background = mauThanh;
-    }
+    renderNoiDungBangChiTiet();
   }
 
   function capNhatLanDongBoGanNhat(thoiDiem = new Date()) {
     taoKhungTrangThai();
-    const lastEl = document.getElementById("drive-sync-last");
     const gio = thoiDiem.toLocaleTimeString("vi-VN", { hour12: false });
     const ngay = thoiDiem.toLocaleDateString("vi-VN");
-    if (lastEl) {
-      lastEl.textContent = `Đã đồng bộ lần gần nhất là: ${gio} (${ngay})`;
-    }
+    trangThaiHienTai.lanDongBoCuoi = `${gio} (${ngay})`;
+    renderNoiDungBangChiTiet();
   }
 
   window.GiaoDienTrangThaiDrive = {
