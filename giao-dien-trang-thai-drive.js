@@ -85,8 +85,7 @@
     }
   }
 
-  function ganSuKienHover() {
-    const btn = layNutAutoSave();
+  function ganSuKienHover(btn) {
     const panel = taoBangChiTiet();
     if (!btn || btn.dataset.gdHoverBound === "1") return;
 
@@ -104,44 +103,68 @@
     });
   }
 
+  function formatNhanNut() {
+    if (trangThaiHienTai.phanTram === 100 && trangThaiHienTai.nhan.includes("100%")) {
+      return trangThaiHienTai.nhan;
+    }
+    return `${trangThaiHienTai.nhan} (${trangThaiHienTai.phanTram}%)`;
+  }
+
   function taoKhungTrangThai() {
     taoBangChiTiet();
-    ganSuKienHover();
     const btn = layNutAutoSave();
-    if (btn) {
-      btn.className =
-        "bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/60 px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1.5 cursor-pointer";
-      btn.innerHTML = `<i class="fa-solid fa-cloud text-sky-400"></i><span id="drive-btn-text">${trangThaiHienTai.nhan} (${trangThaiHienTai.phanTram}%)</span>`;
-    }
+    if (!btn) return null;
+
+    ganSuKienHover(btn);
+    btn.onclick = (e) => e.preventDefault();
+    btn.className =
+      "bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/60 px-2.5 py-1 rounded text-[11px] font-bold flex items-center gap-1.5 cursor-pointer";
+    btn.innerHTML = `<i class="fa-solid fa-cloud text-sky-400"></i><span id="drive-btn-text">${formatNhanNut()}</span>`;
     return btn;
   }
 
   function capNhatTienTrinh(phanTram, trangThai, _mauThanh, mauChu) {
-    taoKhungTrangThai();
     const pct = Math.max(0, Math.min(100, Math.round(phanTram)));
     trangThaiHienTai.phanTram = pct;
     trangThaiHienTai.nhan = trangThai;
     trangThaiHienTai.chiTiet =
-      pct === 100 && trangThai.toLowerCase().includes("thành công")
+      pct === 100 && trangThai.toLowerCase().includes("đã sync")
         ? "Dữ liệu và cấu hình đã cập nhật lên Google Drive."
         : pct === 100 && trangThai.toLowerCase().includes("lỗi")
         ? "Gặp lỗi khi gửi lên Google Drive. Kiểm tra Console (F12) hoặc link Apps Script."
         : "Đang gửi gói dữ liệu lên Google Drive...";
 
+    taoKhungTrangThai();
     const textEl = document.getElementById("drive-btn-text");
     if (textEl) {
-      textEl.textContent = `${trangThai} (${pct}%)`;
+      textEl.textContent = formatNhanNut();
       if (mauChu) textEl.style.color = mauChu;
     }
     renderNoiDungBangChiTiet();
   }
 
   function capNhatLanDongBoGanNhat(thoiDiem = new Date()) {
-    taoKhungTrangThai();
     const gio = thoiDiem.toLocaleTimeString("vi-VN", { hour12: false });
     const ngay = thoiDiem.toLocaleDateString("vi-VN");
     trangThaiHienTai.lanDongBoCuoi = `${gio} (${ngay})`;
+    taoKhungTrangThai();
     renderNoiDungBangChiTiet();
+  }
+
+  // Theo dõi khi nút #btn-auto-save-link xuất hiện/được render lại trên DOM lúc F5
+  const observer = new MutationObserver(() => {
+    const btn = layNutAutoSave();
+    if (btn && !btn.dataset.gdReplaced) {
+      btn.dataset.gdReplaced = "1";
+      taoKhungTrangThai();
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", taoKhungTrangThai, { once: true });
+  } else {
+    taoKhungTrangThai();
   }
 
   window.GiaoDienTrangThaiDrive = {
