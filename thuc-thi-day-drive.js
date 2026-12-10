@@ -28,13 +28,13 @@
     coYeuCauCho = false;
 
     let pct = 15;
-    ui?.capNhatTienTrinh(pct, `Sync , "#3b82f6", "#93c5fd");
+    ui?.capNhatTienTrinh(pct, `Sync ${pct}%`, "#3b82f6", "#93c5fd");
 
     clearInterval(boDemTienTrinh);
     boDemTienTrinh = setInterval(() => {
       if (pct < 85) {
         pct += 15;
-        ui?.capNhatTienTrinh(pct, `Sync , "#3b82f6", "#93c5fd");
+        ui?.capNhatTienTrinh(pct, `Sync ${pct}%`, "#3b82f6", "#93c5fd");
       }
     }, 100);
 
@@ -48,7 +48,7 @@
 
       clearInterval(boDemTienTrinh);
       boDemTienTrinh = null;
-      ui?.capNhatTienTrinh(100, "Đã sync ", "#10b981", "#34d399");
+      ui?.capNhatTienTrinh(100, "Đã sync 100%", "#10b981", "#34d399");
       ui?.capNhatLanDongBoGanNhat(new Date());
       window.TheoDoiThayDoiDuLieu?.khoiTaoAnhChup();
     } catch (loi) {
