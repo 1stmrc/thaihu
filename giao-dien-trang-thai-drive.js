@@ -104,11 +104,11 @@
   }
 
   function formatNhanNut() {
-    if (trangThaiHienTai.phanTram === 100 && trangThaiHienTai.nhan.includes("100%")) {
-      return trangThaiHienTai.nhan;
-    }
-    return `${trangThaiHienTai.nhan} (${trangThaiHienTai.phanTram}%)`;
+  if (trangThaiHienTai.phanTram === 100) {
+    return "Đã sync 100%";
   }
+  return `${trangThaiHienTai.nhan} ${trangThaiHienTai.phanTram}%`;
+}
 
   function taoKhungTrangThai() {
     taoBangChiTiet();
