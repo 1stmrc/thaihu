@@ -23,9 +23,14 @@ function injectSatThuStatsPopupComponent() {
                 <span class="text-xs font-black text-cyan-300 uppercase tracking-wider flex items-center gap-1.5 drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]">
                     <i class="fa-solid fa-chart-pie text-cyan-400"></i> HIỆU SUẤT SÁT THỦ
                 </span>
-                <button onclick="toggleSatThuStatsCollapse()" class="text-cyan-400 hover:text-rose-400 hover:bg-rose-955/60 w-5 h-5 rounded flex items-center justify-center font-black text-sm transition cursor-pointer border border-cyan-800/80 shrink-0 leading-none" title="Đóng bảng">
-                    &times;
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="if (typeof toggleSatThuSettingsPanel === 'function') toggleSatThuSettingsPanel()" class="text-cyan-300 hover:text-amber-300 hover:bg-cyan-950 w-5 h-5 rounded flex items-center justify-center text-[11px] transition cursor-pointer border border-cyan-800/80 shrink-0" title="Cài đặt popup">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                    <button onclick="toggleSatThuStatsCollapse()" class="text-cyan-400 hover:text-rose-400 hover:bg-rose-955/60 w-5 h-5 rounded flex items-center justify-center font-black text-sm transition cursor-pointer border border-cyan-800/80 shrink-0 leading-none" title="Đóng bảng">
+                        &times;
+                    </button>
+                </div>
             </div>
 
             <!-- KHỐI 1: BIỂU ĐỒ TRÒN ĐỎ LIGHT NEON & TIẾN ĐỘ DỌC -->
