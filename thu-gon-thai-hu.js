@@ -1,84 +1,56 @@
-// File: thu-gon-thai-hu.js
+// Tên file: thu-gon-thai-hu.js
+// Chức năng: Thêm nút Thu nhỏ / Mở rộng nằm cuối hàng Tab chính (#injection-main-tabs-container).
+// Chỉ hiện khi ở tab Thái Hư; bấm Thu nhỏ sẽ ẩn thanh Tab chính và hàng Team Acc Gốc (A, B, C...), giữ nguyên hàng Đội Hình (1..8).
+
 (function () {
   const BTN_ID = 'btn-toggle-thai-hu-header';
   let isCollapsed = false;
-  let rafPending = false;
 
-  // Tìm chính xác thẻ <button> (hoặc tab clickable) theo chữ
-  function findTabButton(keyword) {
-    const els = document.querySelectorAll('button, [role="tab"], a, div, span');
-    for (const el of els) {
-      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
-      if (txt === keyword || txt.startsWith(keyword + ' ')) {
-        const btn = el.closest('button, [role="tab"], a') || el;
-        if (btn.offsetWidth > 0 || isCollapsed) return btn;
-      }
+  function getElements() {
+    const mainTabsContainer = document.getElementById('injection-main-tabs-container');
+    const subZone = document.getElementById('sub-navbar-container-zone');
+    // Hàng 1 trong sub-navbar-container-zone chính là hàng Team Acc Gốc (A, B, C... + Thêm Team)
+    const dataTeamRow = subZone ? subZone.firstElementChild : null;
+    // Hàng 2 trong sub-navbar-container-zone chính là hàng Đội Hình (1..8)
+    const lineupTeamRow = subZone ? subZone.children[1] : null;
+
+    // Tìm thanh flex bên trong #injection-main-tabs-container để nhét nút vào chung hàng và đẩy về cuối
+    let tabFlexRow = null;
+    if (mainTabsContainer) {
+      const thaiHuBtn = Array.from(mainTabsContainer.querySelectorAll('button')).find((b) =>
+        (b.textContent || '').toUpperCase().includes('THÁI HƯ')
+      );
+      tabFlexRow = thaiHuBtn ? thaiHuBtn.parentElement : mainTabsContainer.firstElementChild;
     }
-    return null;
+
+    return { mainTabsContainer, tabFlexRow, subZone, dataTeamRow, lineupTeamRow };
   }
 
-  // Tìm thanh ngang chứa các tab chính (THÁI HƯ ... LỊCH SỬ)
-  function getTabContainer(thaiHuBtn, lichSuBtn) {
-    if (!thaiHuBtn || !lichSuBtn) return null;
-    let p = thaiHuBtn.parentElement;
-    while (p && p !== document.body) {
-      if (p.contains(lichSuBtn)) return p;
-      p = p.parentElement;
-    }
-    return thaiHuBtn.parentElement;
-  }
+  // Kiểm tra chính xác có đang ở tab THÁI HƯ không
+  function isInThaiHuTab() {
+    const subZone = document.getElementById('sub-navbar-container-zone');
+    if (subZone && subZone.classList.contains('hidden')) return false;
 
-  // Tìm hàng Team Thái Hư (A, B, C... + Thêm Team) và hàng Đội hình (1..8)
-  function getTeamAndFormationRows(tabContainer) {
-    let addTeamBtn = null;
-    for (const b of document.querySelectorAll('button')) {
-      if ((b.textContent || '').includes('Thêm Team')) {
-        addTeamBtn = b;
-        break;
-      }
-    }
-    if (!addTeamBtn) return { teamRow: null, formationRow: null };
+    const mainTabsContainer = document.getElementById('injection-main-tabs-container');
+    if (!mainTabsContainer) return false;
 
-    let teamRow = addTeamBtn.parentElement;
-    while (teamRow && teamRow !== document.body) {
-      if (tabContainer && teamRow.parentElement === tabContainer.parentElement) break;
-      if (teamRow.offsetHeight > 25 && teamRow.offsetHeight < 95 && teamRow.offsetWidth > 400) break;
-      teamRow = teamRow.parentElement;
-    }
+    const buttons = Array.from(mainTabsContainer.querySelectorAll('button'));
+    const thaiHuBtn = buttons.find((b) => (b.textContent || '').toUpperCase().includes('THÁI HƯ'));
+    const otherBtn = buttons.find((b) => (b.textContent || '').toUpperCase().includes('THƯƠNG NHÂN'));
 
-    // Hàng kế tiếp teamRow (không chứa bảng dữ liệu) chính là hàng Đội hình 1..8
-    let formationRow = teamRow ? teamRow.nextElementSibling : null;
-    while (formationRow && formationRow.tagName === 'TABLE') {
-      formationRow = formationRow.nextElementSibling;
-    }
-
-    return { teamRow, formationRow };
-  }
-
-  // Kiểm tra có đang đứng ở tab THÁI HƯ không
-  function isInThaiHuTab(thaiHuBtn, otherBtn) {
     if (!thaiHuBtn) return false;
-
     const cls = (thaiHuBtn.className || '').toLowerCase();
-    if (
-      cls.includes('bg-blue') ||
-      cls.includes('bg-sky') ||
-      cls.includes('bg-indigo') ||
-      cls.includes('active') ||
-      cls.includes('selected')
-    ) {
+    if (cls.includes('bg-blue') || cls.includes('active') || cls.includes('selected')) {
       return true;
     }
 
     if (otherBtn) {
       const bg1 = window.getComputedStyle(thaiHuBtn).backgroundColor;
       const bg2 = window.getComputedStyle(otherBtn).backgroundColor;
-      if (bg1 && bg2 && bg1 !== bg2 && bg1 !== 'rgba(0, 0, 0, 0)') {
-        return true;
-      }
+      return Boolean(bg1 && bg2 && bg1 !== bg2 && bg1 !== 'rgba(0, 0, 0, 0)');
     }
 
-    return false;
+    return true;
   }
 
   function getOrCreateButton() {
@@ -87,113 +59,89 @@
       btn = document.createElement('button');
       btn.id = BTN_ID;
       btn.type = 'button';
-      Object.assign(btn.style, {
-        marginLeft: 'auto',
-        padding: '6px 12px',
-        borderRadius: '8px',
-        border: '1px solid rgba(148, 163, 184, 0.45)',
-        backgroundColor: '#1e2433',
-        color: '#e2e8f0',
-        fontSize: '12px',
-        fontWeight: '700',
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        whiteSpace: 'nowrap',
-        flexShrink: '0'
-      });
-
-      btn.addEventListener('mouseenter', () => {
-        btn.style.backgroundColor = '#2b3448';
-        btn.style.borderColor = '#60a5fa';
-      });
-      btn.addEventListener('mouseleave', () => {
-        btn.style.backgroundColor = '#1e2433';
-        btn.style.borderColor = 'rgba(148, 163, 184, 0.45)';
-      });
+      btn.className =
+        'ml-auto bg-gray-900 hover:bg-gray-700 text-gray-200 border border-gray-600 hover:border-blue-400 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 select-none shadow';
 
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         isCollapsed = !isCollapsed;
-        syncUI();
+        syncThaiHuToggleUI();
       });
     }
     return btn;
   }
 
-  // Gắn nút vào cuối một hàng ngang và đẩy sát mép phải
-  function placeAtEndOfRow(btn, row) {
-    if (!btn || !row) return;
-    const cs = window.getComputedStyle(row);
-    if (!cs.display.includes('flex')) {
-      row.style.display = 'flex';
-      row.style.alignItems = 'center';
-    }
-    row.style.width = '100%';
-    if (btn.parentElement !== row || row.lastElementChild !== btn) {
-      row.appendChild(btn);
-    }
-  }
+  function syncThaiHuToggleUI() {
+    const { mainTabsContainer, tabFlexRow, dataTeamRow, lineupTeamRow } = getElements();
+    if (!mainTabsContainer || !tabFlexRow) return;
 
-  function syncUI() {
-    const thaiHuBtn = findTabButton('THÁI HƯ');
-    const thuongNhanBtn = findTabButton('THƯƠNG NHÂN');
-    const lichSuBtn = findTabButton('LỊCH SỬ');
-    const tabContainer = getTabContainer(thaiHuBtn, lichSuBtn || thuongNhanBtn);
-
-    if (!thaiHuBtn || !tabContainer) return;
-
-    const { teamRow, formationRow } = getTeamAndFormationRows(tabContainer);
     const btn = getOrCreateButton();
-    const onThaiHu = isInThaiHuTab(thaiHuBtn, thuongNhanBtn || lichSuBtn);
+    const onThaiHu = isInThaiHuTab();
 
-    // Ở các tab khác -> ẩn nút này, giữ nguyên thanh tab
+    // Sang các tab khác (Thương Nhân, Sát Thủ, So Sánh, Đoài, Lịch Sử) -> ẩn nút & khôi phục lại thanh tab
     if (!onThaiHu) {
       isCollapsed = false;
-      btn.style.setProperty('display', 'none', 'important');
-      tabContainer.style.removeProperty('display');
-      if (teamRow) teamRow.style.removeProperty('display');
+      btn.style.display = 'none';
+      mainTabsContainer.style.display = '';
+      if (dataTeamRow) dataTeamRow.style.display = '';
       return;
     }
 
-    btn.style.removeProperty('display');
+    // Đang ở tab Thái Hư -> luôn hiện nút
     btn.style.display = 'inline-flex';
 
     if (isCollapsed) {
-      btn.innerHTML = '<span>▼</span><span>Mở rộng</span>';
-      if (formationRow) {
-        placeAtEndOfRow(btn, formationRow);
+      btn.innerHTML = '<i class="fa-solid fa-chevron-down text-blue-400"></i><span>Mở rộng</span>';
+      // Đưa nút xuống cuối hàng Đội Hình (1..8) trước khi ẩn thanh Tab để không bị mất nút
+      if (lineupTeamRow && btn.parentElement !== lineupTeamRow) {
+        lineupTeamRow.appendChild(btn);
       }
-      tabContainer.style.setProperty('display', 'none', 'important');
-      if (teamRow) teamRow.style.setProperty('display', 'none', 'important');
+      mainTabsContainer.style.display = 'none';
+      if (dataTeamRow) dataTeamRow.style.display = 'none';
     } else {
-      btn.innerHTML = '<span>▲</span><span>Thu nhỏ</span>';
-      tabContainer.style.removeProperty('display');
-      if (teamRow) teamRow.style.removeProperty('display');
-      placeAtEndOfRow(btn, tabContainer);
+      btn.innerHTML = '<i class="fa-solid fa-chevron-up text-blue-400"></i><span>Thu nhỏ</span>';
+      mainTabsContainer.style.display = '';
+      if (dataTeamRow) dataTeamRow.style.display = '';
+      // Nhét nút vào chung hàng với các tab và đẩy sát về cuối bên phải (ml-auto)
+      if (!tabFlexRow.style.display.includes('flex') && !tabFlexRow.classList.contains('flex')) {
+        tabFlexRow.style.display = 'flex';
+        tabFlexRow.style.alignItems = 'center';
+      }
+      if (btn.parentElement !== tabFlexRow) {
+        tabFlexRow.appendChild(btn);
+      }
     }
   }
 
-  function scheduleSync() {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      rafPending = false;
-      syncUI();
-    });
+  // Bọc thêm vào hàm injectMainTabsComponent để hễ thanh tab được vẽ lại là nút gắn vào ngay
+  const origInjectTabs = window.injectMainTabsComponent;
+  if (typeof origInjectTabs === 'function') {
+    window.injectMainTabsComponent = function () {
+      const res = origInjectTabs.apply(this, arguments);
+      syncThaiHuToggleUI();
+      return res;
+    };
   }
 
   function init() {
-    syncUI();
-    setTimeout(syncUI, 150);
-    setTimeout(syncUI, 500);
+    syncThaiHuToggleUI();
+    setTimeout(syncThaiHuToggleUI, 100);
+    setTimeout(syncThaiHuToggleUI, 400);
 
-    document.addEventListener('click', () => setTimeout(syncUI, 30));
+    document.addEventListener('click', () => {
+      setTimeout(syncThaiHuToggleUI, 30);
+    });
 
-    const observer = new MutationObserver(scheduleSync);
-    observer.observe(document.body, { childList: true, subtree: true });
+    const tabsHolder = document.getElementById('injection-main-tabs-container');
+    if (tabsHolder) {
+      const obs = new MutationObserver(() => {
+        if (!document.getElementById(BTN_ID)) {
+          syncThaiHuToggleUI();
+        }
+      });
+      obs.observe(tabsHolder, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === 'loading') {
