@@ -28,13 +28,13 @@
     coYeuCauCho = false;
 
     let pct = 15;
-    ui?.capNhatTienTrinh(pct, `Sync ${pct}%`, "#3b82f6", "#93c5fd");
+    ui?.capNhatTienTrinh(pct, "Sync", "#3b82f6", "#93c5fd");
 
     clearInterval(boDemTienTrinh);
     boDemTienTrinh = setInterval(() => {
       if (pct < 85) {
         pct += 15;
-        ui?.capNhatTienTrinh(pct, `Sync ${pct}%`, "#3b82f6", "#93c5fd");
+        ui?.capNhatTienTrinh(pct, "Sync", "#3b82f6", "#93c5fd");
       }
     }, 100);
 
