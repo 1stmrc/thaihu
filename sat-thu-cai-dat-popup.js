@@ -12,13 +12,14 @@
         customPos: false,           // 3. Có đang dùng vị trí tùy chỉnh không
         hideEventSeason: false,     // 4. Ẩn cả đợt sự kiện khi hết sự kiện
         bgColor: '#030d14',         // 5. Màu background popup
-        bgAlpha: 0.95,              // 5. Độ đậm nền (0.3 -> 1)
-        autoShowOnKillerTab: true   // 6. Bật: tự hiện khi vào tab Sát thủ | Tắt: luôn ẩn, mở thủ công
+        bgAlpha: 0.95,              // 5. Độ đậm nền (0.35 -> 1)
+        autoShowOnKillerTab: true   // 6. Bật: tự hiện bảng khi vào tab Sát thủ | Tắt: chỉ hiện nút thu nhỏ, bấm mới mở bảng
     };
 
     let currentSettings = loadSatThuPopupSettings();
     let isSettingsViewOpen = false;
-    let manualOpenAllowed = false;
+    let isOnKillerTab = false;
+    let userOpenedCardManually = false;
 
     function loadSatThuPopupSettings() {
         try {
@@ -38,10 +39,34 @@
         applySatThuPopupSettings();
     }
 
+    function detectKillerTabActive() {
+        // Kiểm tra các nút/tab có chữ SÁT THỦ đang ở trạng thái active/nổi bật
+        const candidates = Array.from(document.querySelectorAll('button, a, [role="tab"], [data-tab], div, span'));
+        for (const el of candidates) {
+            const txt = (el.textContent || '').trim().toUpperCase();
+            if (!txt || txt.length > 25 || !txt.includes('SÁT THỦ')) continue;
+            const cls = (el.className || '').toLowerCase();
+            const bg = window.getComputedStyle(el).backgroundColor;
+            const isHighlighted =
+                cls.includes('active') ||
+                cls.includes('selected') ||
+                el.getAttribute('aria-selected') === 'true' ||
+                (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !cls.includes('text-gray-400'));
+            if (isHighlighted && el.offsetParent !== null) {
+                return true;
+            }
+        }
+
+        // Dự phòng: bảng danh sách tài khoản Sát Thủ đang hiển thị trên màn hình
+        const killerHeaders = Array.from(document.querySelectorAll('th, div')).some((el) =>
+            (el.textContent || '').includes('TIẾN ĐỘ SÁT THỦ') && el.offsetParent !== null
+        );
+        return killerHeaders;
+    }
+
     function getEventSeasonBox() {
         const card = document.getElementById('sat-thu-stats-main-card');
         if (!card) return null;
-        // Khối 4 là khung "CẢ ĐỢT SỰ KIỆN" có viền emerald
         const blocks = card.querySelectorAll(':scope > div');
         return blocks.length >= 5 ? blocks[4] : null;
     }
@@ -128,12 +153,11 @@
                     <input id="st-set-auto-tab" type="checkbox" ${currentSettings.autoShowOnKillerTab ? 'checked' : ''} onchange="onSatThuSettingChange()" class="accent-amber-400 w-3.5 h-3.5 cursor-pointer">
                 </label>
                 <span class="text-[9px] text-gray-400 leading-tight">
-                    Bật: tự hiện khi vào tab Sát thủ. Tắt: luôn ẩn, chỉ mở khi bấm mở thủ công.
+                    Bật: tự mở bảng khi vào tab Sát thủ. Tắt: chỉ hiện nút thu nhỏ, bấm vào mới mở bảng.
                 </span>
             </div>
         `;
 
-        // Chèn ngay dưới header (phần tử con thứ 2 của card)
         const headerEl = card.firstElementChild;
         if (headerEl && headerEl.nextSibling) {
             card.insertBefore(panel, headerEl.nextSibling);
@@ -195,6 +219,7 @@
     function applySatThuPopupSettings() {
         const widget = document.getElementById('sat-thu-stats-floating-widget');
         const card = document.getElementById('sat-thu-stats-main-card');
+        const toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
         if (!widget || !card) return;
 
         ensureSettingsPanelInCard();
@@ -222,9 +247,14 @@
             eventBox.style.display = currentSettings.hideEventSeason ? 'none' : '';
         }
 
-        // 6. Nếu tắt tự hiện khi vào tab Sát thủ và chưa mở thủ công -> ẩn widget
-        if (!currentSettings.autoShowOnKillerTab && !manualOpenAllowed) {
-            widget.classList.add('hidden');
+        // 6. Không tự mở sẵn bảng khi tắt autoShowOnKillerTab -> giữ nút thu nhỏ hiện để bấm mở
+        if (!currentSettings.autoShowOnKillerTab && !userOpenedCardManually) {
+            window.isSatThuStatsCollapsed = true;
+            card.classList.add('hidden');
+            if (toggleBtn && isOnKillerTab) {
+                widget.classList.remove('hidden');
+                toggleBtn.classList.remove('hidden');
+            }
         }
     }
 
@@ -241,7 +271,7 @@
         syncInputsFromSettings();
 
         window.isSatThuStatsCollapsed = false;
-        manualOpenAllowed = true;
+        userOpenedCardManually = true;
 
         const widget = document.getElementById('sat-thu-stats-floating-widget');
         const card = document.getElementById('sat-thu-stats-main-card');
@@ -280,7 +310,7 @@
 
         const children = Array.from(card.children);
         children.forEach((el, idx) => {
-            if (idx === 0) return; // giữ header
+            if (idx === 0) return;
             if (el === panel) {
                 el.classList.toggle('hidden', !isSettingsViewOpen);
             } else {
@@ -297,36 +327,60 @@
         } else if (tabNameOrEl && tabNameOrEl.textContent) {
             label = tabNameOrEl.textContent;
         }
-        const isKillerTab = /sát thủ|sat thu|killer/i.test(label);
+
+        isOnKillerTab = label ? /sát thủ|sat thu|killer/i.test(label) : detectKillerTabActive();
         const widget = document.getElementById('sat-thu-stats-floating-widget');
+        const card = document.getElementById('sat-thu-stats-main-card');
+        const toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
         if (!widget) return;
 
+        if (!isOnKillerTab) {
+            userOpenedCardManually = false;
+            widget.classList.add('hidden');
+            return;
+        }
+
+        // Đang vào tab Sát thủ
+        widget.classList.remove('hidden');
         if (currentSettings.autoShowOnKillerTab) {
-            if (isKillerTab) {
-                manualOpenAllowed = true;
-                if (typeof showSatThuStatsPopup === 'function') {
-                    showSatThuStatsPopup();
-                } else {
-                    widget.classList.remove('hidden');
-                }
-            } else {
-                manualOpenAllowed = false;
-                widget.classList.add('hidden');
-            }
+            window.isSatThuStatsCollapsed = false;
+            if (card) card.classList.remove('hidden');
+            if (toggleBtn) toggleBtn.classList.add('hidden');
+            if (typeof updateSatThuPopupPositionAndWidth === 'function') updateSatThuPopupPositionAndWidth();
+            if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
         } else {
-            // Tắt tự động hiện -> luôn ẩn khi chuyển tab, mở thủ công mới hiện
-            if (!manualOpenAllowed) {
-                widget.classList.add('hidden');
+            // Không mở sẵn bảng -> hiện nút thu nhỏ để người dùng bấm mở khi cần
+            if (!userOpenedCardManually) {
+                window.isSatThuStatsCollapsed = true;
+                if (card) card.classList.add('hidden');
+                if (toggleBtn) toggleBtn.classList.remove('hidden');
             }
         }
+        applySatThuPopupSettings();
     }
 
-    // Bọc nhẹ các hàm có sẵn để không phá vỡ logic cũ
+    // Khi bấm nút thu nhỏ / mở lại ở mép phải
+    const origToggleCollapse = window.toggleSatThuStatsCollapse;
+    if (typeof origToggleCollapse === 'function') {
+        window.toggleSatThuStatsCollapse = function () {
+            origToggleCollapse.apply(this, arguments);
+            if (!window.isSatThuStatsCollapsed) {
+                userOpenedCardManually = true;
+                const widget = document.getElementById('sat-thu-stats-floating-widget');
+                if (widget) widget.classList.remove('hidden');
+            } else {
+                userOpenedCardManually = false;
+            }
+            applySatThuPopupSettings();
+        };
+    }
+
     const origInject = window.injectSatThuStatsPopupComponent;
     if (typeof origInject === 'function') {
         window.injectSatThuStatsPopupComponent = function () {
             origInject.apply(this, arguments);
             ensureSettingsPanelInCard();
+            isOnKillerTab = detectKillerTabActive();
             applySatThuPopupSettings();
         };
     }
@@ -357,31 +411,22 @@
         };
     }
 
-    const origShow = window.showSatThuStatsPopup;
-    if (typeof origShow === 'function') {
-        window.showSatThuStatsPopup = function (isManual = false) {
-            if (isManual) manualOpenAllowed = true;
-            origShow.apply(this, arguments);
-            applySatThuPopupSettings();
-        };
-    }
-
-    // Lắng nghe click tab điều hướng nếu có
     document.addEventListener('click', function (e) {
-        const tabBtn = e.target.closest('[data-tab], .tab-btn, nav button, [role="tab"]');
+        const tabBtn = e.target.closest('[data-tab], .tab-btn, nav button, [role="tab"], button');
         if (tabBtn) {
-            handleSatThuTabVisibility(tabBtn);
+            setTimeout(() => handleSatThuTabVisibility(tabBtn), 40);
         }
     });
 
-    // Khởi tạo nếu widget đã có sẵn
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
             ensureSettingsPanelInCard();
+            isOnKillerTab = detectKillerTabActive();
             applySatThuPopupSettings();
         });
     } else {
         ensureSettingsPanelInCard();
+        isOnKillerTab = detectKillerTabActive();
         applySatThuPopupSettings();
     }
 
