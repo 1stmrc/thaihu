@@ -1,6 +1,5 @@
 // Tên file: theo-doi-thay-doi-du-lieu.js
-// Chức năng duy nhất: Phát hiện thay đổi dữ liệu/cấu hình/UI thật (thêm team, đổi tk sang team, nạp dữ liệu),
-// bỏ qua thao tác bấm chuyển tab thuần túy và báo ngay lập tức (không trễ 5s).
+// Chức năng duy nhất: Phát hiện thay đổi dữ liệu/cấu hình/UI thật và báo ngay lập tức.
 
 (function () {
   let anhChupHienTai = "";
@@ -61,8 +60,8 @@
         return;
       }
 
-      if (/thêm|xóa|sửa|đổi|chuyển|nạp|import|lưu|áp dụng|reset|tạo/i.test(nhan)) {
-        setTimeout(kiemTraVaBaoThoiDoi, 20);
+      if (/thêm|xóa|sửa|đổi|chuyển|nạp|import|lưu|áp dụng|reset|tạo|\+|-/i.test(nhan)) {
+        setTimeout(kiemTraVaBaoThayDoi, 30);
       }
     },
     true
@@ -73,7 +72,7 @@
       langNgheCallback = fn;
     },
     khoiTaoAnhChup: dongBoAnhChup,
-    baoCoThayDoiNgay: kiemTraVaBaoThoiDoi,
+    baoCoThayDoiNgay: kiemTraVaBaoThayDoi,
     datTrangThaiNapTuXa(flag) {
       dangNapDuLieuTuXa = Boolean(flag);
       if (!dangNapDuLieuTuXa) {
