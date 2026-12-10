@@ -182,3 +182,6 @@ window.saveGDriveConfigSettings = saveGDriveConfigSettings;
 window.pushBackupToGoogleDrive = pushBackupToGoogleDrive;
 window.pullBackupFromGoogleDrive = pullBackupFromGoogleDrive;
 window.getSavedGDriveConfig = getSavedGDriveConfig;
+
+// Nối hàm đẩy Drive của file này vào tên chuẩn mà module sync tự động tìm
+window.pushToGoogleDrive = pushBackupToGoogleDrive;
