@@ -1,74 +1,41 @@
 // Tên file: sat-thu-cai-dat-popup.js
-// Chức năng: Quản lý toàn bộ cài đặt riêng cho Popup Hiệu Suất Sát Thủ (6 tính năng).
-// Con của file: index.html (Nạp sau nhóm 7B)
+// Chức năng: Quản lý cài đặt riêng cho Popup Hiệu Suất Sát Thủ (6 tính năng).
+// Popup chỉ có 2 trạng thái khi đang ở tab Sát thủ: sổ bảng (#sat-thu-stats-main-card) hoặc thu vào nút nhỏ (#sat-thu-stats-toggle-btn).
 
 (function () {
     const STORAGE_KEY = 'sat_thu_popup_settings_v1';
 
     const DEFAULT_SETTINGS = {
-        width: 245,                 // 2. Cài đặt kích thước (px)
-        top: (typeof SAT_THU_POPUP_TOP_POSITION !== 'undefined') ? SAT_THU_POPUP_TOP_POSITION : '180px', // 3. Vị trí top
-        right: '10px',              // 3. Vị trí right
-        customPos: false,           // 3. Có đang dùng vị trí tùy chỉnh không
-        hideEventSeason: false,     // 4. Ẩn cả đợt sự kiện khi hết sự kiện
-        bgColor: '#030d14',         // 5. Màu background popup
-        bgAlpha: 0.95,              // 5. Độ đậm nền (0.35 -> 1)
-        autoShowOnKillerTab: true   // 6. Bật: tự hiện bảng khi vào tab Sát thủ | Tắt: chỉ hiện nút thu nhỏ, bấm mới mở bảng
+        width: 245,
+        top: (typeof SAT_THU_POPUP_TOP_POSITION !== 'undefined') ? SAT_THU_POPUP_TOP_POSITION : '180px',
+        right: '10px',
+        customPos: false,
+        hideEventSeason: false,
+        bgColor: '#030d14',
+        bgAlpha: 0.95,
+        autoShowOnKillerTab: true
     };
 
-    let currentSettings = loadSatThuPopupSettings();
-    let isSettingsViewOpen = false;
-    let isOnKillerTab = false;
-    let userOpenedCardManually = false;
+    let currentSettings = loadSettings();
+    let isSettingsOpen = false;
+    let isKillerTabActive = true;
+    let manualCardOpen = false;
 
-    function loadSatThuPopupSettings() {
+    function loadSettings() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return { ...DEFAULT_SETTINGS };
-            return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+            return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
         } catch (e) {
             return { ...DEFAULT_SETTINGS };
         }
     }
 
-    function saveSatThuPopupSettings(nextCfg) {
+    function saveSettings(nextCfg) {
         currentSettings = { ...DEFAULT_SETTINGS, ...nextCfg };
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(currentSettings));
         } catch (e) {}
-        applySatThuPopupSettings();
-    }
-
-    function detectKillerTabActive() {
-        // Kiểm tra các nút/tab có chữ SÁT THỦ đang ở trạng thái active/nổi bật
-        const candidates = Array.from(document.querySelectorAll('button, a, [role="tab"], [data-tab], div, span'));
-        for (const el of candidates) {
-            const txt = (el.textContent || '').trim().toUpperCase();
-            if (!txt || txt.length > 25 || !txt.includes('SÁT THỦ')) continue;
-            const cls = (el.className || '').toLowerCase();
-            const bg = window.getComputedStyle(el).backgroundColor;
-            const isHighlighted =
-                cls.includes('active') ||
-                cls.includes('selected') ||
-                el.getAttribute('aria-selected') === 'true' ||
-                (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !cls.includes('text-gray-400'));
-            if (isHighlighted && el.offsetParent !== null) {
-                return true;
-            }
-        }
-
-        // Dự phòng: bảng danh sách tài khoản Sát Thủ đang hiển thị trên màn hình
-        const killerHeaders = Array.from(document.querySelectorAll('th, div')).some((el) =>
-            (el.textContent || '').includes('TIẾN ĐỘ SÁT THỦ') && el.offsetParent !== null
-        );
-        return killerHeaders;
-    }
-
-    function getEventSeasonBox() {
-        const card = document.getElementById('sat-thu-stats-main-card');
-        if (!card) return null;
-        const blocks = card.querySelectorAll(':scope > div');
-        return blocks.length >= 5 ? blocks[4] : null;
+        applyVisualStyles();
     }
 
     function hexToRgba(hex, alpha) {
@@ -80,10 +47,38 @@
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function ensureSettingsPanelInCard() {
+    function getEventSeasonBox() {
         const card = document.getElementById('sat-thu-stats-main-card');
         if (!card) return null;
+        const blocks = card.querySelectorAll(':scope > div');
+        return blocks.length >= 5 ? blocks[4] : null;
+    }
 
+    function checkIsOnKillerTab() {
+        const tableMarker = Array.from(document.querySelectorAll('th, div, span')).some((el) =>
+            /TIẾN ĐỘ SÁT THỦ|THẤT BẠI/i.test((el.textContent || '').trim()) && el.offsetParent !== null
+        );
+        if (tableMarker) return true;
+
+        const tabs = Array.from(document.querySelectorAll('button, a, [role="tab"], div, span'));
+        for (const el of tabs) {
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+            if (!txt || txt.length > 22 || !txt.includes('SÁT THỦ')) continue;
+            const cls = (el.className || '').toLowerCase();
+            const bg = window.getComputedStyle(el).backgroundColor;
+            const active =
+                cls.includes('active') ||
+                cls.includes('selected') ||
+                el.getAttribute('aria-selected') === 'true' ||
+                (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !cls.includes('text-gray-400'));
+            if (active && el.offsetParent !== null) return true;
+        }
+        return false;
+    }
+
+    function ensureSettingsPanel() {
+        const card = document.getElementById('sat-thu-stats-main-card');
+        if (!card) return null;
         let panel = document.getElementById('sat-thu-settings-inner-panel');
         if (panel) return panel;
 
@@ -100,12 +95,10 @@
                 </button>
             </div>
 
-            <!-- 1. TẠO MỚI RỒI GỌI VỀ -->
             <button type="button" onclick="resetAndRecallSatThuPopup()" class="w-full py-1.5 px-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/70 text-rose-200 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition">
                 <i class="fa-solid fa-rotate-left"></i> Tạo mới rồi gọi về
             </button>
 
-            <!-- 2. CÀI ĐẶT KÍCH THƯỚC -->
             <div class="flex flex-col gap-1 border-t border-cyan-900/50 pt-1.5">
                 <div class="flex justify-between text-[11px]">
                     <span class="text-gray-300 font-bold">Kích thước ngang:</span>
@@ -114,7 +107,6 @@
                 <input id="st-set-width" type="range" min="200" max="380" step="5" value="${currentSettings.width}" oninput="onSatThuSettingChange()" class="w-full accent-cyan-400 cursor-pointer">
             </div>
 
-            <!-- 3. CÀI ĐẶT VỊ TRÍ HIỂN THỊ -->
             <div class="flex flex-col gap-1 border-t border-cyan-900/50 pt-1.5">
                 <span class="text-[11px] text-gray-300 font-bold">Vị trí hiển thị:</span>
                 <div class="grid grid-cols-2 gap-1.5">
@@ -129,13 +121,11 @@
                 </div>
             </div>
 
-            <!-- 4. ẨN CẢ ĐỢT SỰ KIỆN KHI HẾT SỰ KIỆN -->
             <label class="flex items-center justify-between border-t border-cyan-900/50 pt-1.5 cursor-pointer">
                 <span class="text-[11px] text-gray-300 font-bold">Ẩn cả đợt sự kiện</span>
                 <input id="st-set-hide-event" type="checkbox" ${currentSettings.hideEventSeason ? 'checked' : ''} onchange="onSatThuSettingChange()" class="accent-emerald-400 w-3.5 h-3.5 cursor-pointer">
             </label>
 
-            <!-- 5. CÀI ĐẶT MÀU BACKGROUND POPUP -->
             <div class="flex flex-col gap-1 border-t border-cyan-900/50 pt-1.5">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] text-gray-300 font-bold">Màu nền popup:</span>
@@ -146,14 +136,13 @@
                 </div>
             </div>
 
-            <!-- 6. TỰ ĐỘNG HIỆN / ẨN THEO TAB SÁT THỦ -->
             <div class="flex flex-col gap-0.5 border-t border-cyan-900/50 pt-1.5">
                 <label class="flex items-center justify-between cursor-pointer">
                     <span class="text-[11px] text-amber-300 font-bold">Tự hiện khi vào tab Sát thủ</span>
                     <input id="st-set-auto-tab" type="checkbox" ${currentSettings.autoShowOnKillerTab ? 'checked' : ''} onchange="onSatThuSettingChange()" class="accent-amber-400 w-3.5 h-3.5 cursor-pointer">
                 </label>
                 <span class="text-[9px] text-gray-400 leading-tight">
-                    Bật: tự mở bảng khi vào tab Sát thủ. Tắt: chỉ hiện nút thu nhỏ, bấm vào mới mở bảng.
+                    Bật: tự sổ bảng khi vào tab Sát thủ. Tắt: thu sẵn vào nút nhỏ, bấm nút mới sổ bảng.
                 </span>
             </div>
         `;
@@ -167,24 +156,26 @@
         return panel;
     }
 
-    function syncInputsFromSettings() {
-        const wEl = document.getElementById('st-set-width');
-        const wValEl = document.getElementById('st-set-width-val');
-        const topEl = document.getElementById('st-set-top');
-        const rightEl = document.getElementById('st-set-right');
-        const hideEvEl = document.getElementById('st-set-hide-event');
-        const bgColEl = document.getElementById('st-set-bg-color');
-        const bgAlpEl = document.getElementById('st-set-bg-alpha');
-        const autoTabEl = document.getElementById('st-set-auto-tab');
-
-        if (wEl) wEl.value = currentSettings.width;
-        if (wValEl) wValEl.textContent = `${currentSettings.width}px`;
-        if (topEl) topEl.value = currentSettings.top;
-        if (rightEl) rightEl.value = currentSettings.right;
-        if (hideEvEl) hideEvEl.checked = !!currentSettings.hideEventSeason;
-        if (bgColEl) bgColEl.value = currentSettings.bgColor;
-        if (bgAlpEl) bgAlpEl.value = currentSettings.bgAlpha;
-        if (autoTabEl) autoTabEl.checked = !!currentSettings.autoShowOnKillerTab;
+    function syncInputs() {
+        const map = {
+            'st-set-width': currentSettings.width,
+            'st-set-top': currentSettings.top,
+            'st-set-right': currentSettings.right
+        };
+        Object.keys(map).forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = map[id];
+        });
+        const wVal = document.getElementById('st-set-width-val');
+        if (wVal) wVal.textContent = `${currentSettings.width}px`;
+        const hideEv = document.getElementById('st-set-hide-event');
+        if (hideEv) hideEv.checked = !!currentSettings.hideEventSeason;
+        const bgCol = document.getElementById('st-set-bg-color');
+        if (bgCol) bgCol.value = currentSettings.bgColor;
+        const bgAlp = document.getElementById('st-set-bg-alpha');
+        if (bgAlp) bgAlp.value = currentSettings.bgAlpha;
+        const autoTab = document.getElementById('st-set-auto-tab');
+        if (autoTab) autoTab.checked = !!currentSettings.autoShowOnKillerTab;
     }
 
     function onSatThuSettingChange() {
@@ -197,14 +188,14 @@
         const autoTabEl = document.getElementById('st-set-auto-tab');
 
         const nextWidth = wEl ? parseInt(wEl.value, 10) : currentSettings.width;
-        const wValEl = document.getElementById('st-set-width-val');
-        if (wValEl) wValEl.textContent = `${nextWidth}px`;
+        const wVal = document.getElementById('st-set-width-val');
+        if (wVal) wVal.textContent = `${nextWidth}px`;
 
         const nextTop = topEl && topEl.value.trim() ? topEl.value.trim() : DEFAULT_SETTINGS.top;
         const nextRight = rightEl && rightEl.value.trim() ? rightEl.value.trim() : DEFAULT_SETTINGS.right;
         const isPosChanged = nextTop !== DEFAULT_SETTINGS.top || nextRight !== DEFAULT_SETTINGS.right;
 
-        saveSatThuPopupSettings({
+        saveSettings({
             width: nextWidth,
             top: nextTop,
             right: nextRight,
@@ -216,15 +207,23 @@
         });
     }
 
-    function applySatThuPopupSettings() {
+    // Áp dụng vị trí, kích thước, màu nền, ẩn đợt sự kiện và 2 trạng thái sổ / nút nhỏ
+    function applyVisualStyles() {
         const widget = document.getElementById('sat-thu-stats-floating-widget');
         const card = document.getElementById('sat-thu-stats-main-card');
         const toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
         if (!widget || !card) return;
 
-        ensureSettingsPanelInCard();
+        ensureSettingsPanel();
 
-        // 3. Vị trí
+        if (!isKillerTabActive) {
+            widget.classList.add('hidden');
+            return;
+        }
+
+        // Luôn hiện widget khi đang ở tab Sát thủ (chỉ có 2 trạng thái: sổ bảng hoặc thu vào nút nhỏ)
+        widget.classList.remove('hidden');
+
         if (currentSettings.customPos) {
             widget.style.top = currentSettings.top;
             widget.style.right = currentSettings.right;
@@ -233,32 +232,25 @@
             widget.style.right = '';
         }
 
-        // 2. Kích thước
-        if (!window.isSatThuStatsCollapsed && currentSettings.width) {
-            card.style.width = `${currentSettings.width}px`;
-        }
-
-        // 5. Màu background popup
         card.style.backgroundColor = hexToRgba(currentSettings.bgColor, currentSettings.bgAlpha);
 
-        // 4. Ẩn / hiện khối CẢ ĐỢT SỰ KIỆN
         const eventBox = getEventSeasonBox();
         if (eventBox) {
             eventBox.style.display = currentSettings.hideEventSeason ? 'none' : '';
         }
 
-        // 6. Không tự mở sẵn bảng khi tắt autoShowOnKillerTab -> giữ nút thu nhỏ hiện để bấm mở
-        if (!currentSettings.autoShowOnKillerTab && !userOpenedCardManually) {
-            window.isSatThuStatsCollapsed = true;
+        if (window.isSatThuStatsCollapsed) {
             card.classList.add('hidden');
-            if (toggleBtn && isOnKillerTab) {
-                widget.classList.remove('hidden');
-                toggleBtn.classList.remove('hidden');
+            if (toggleBtn) toggleBtn.classList.remove('hidden');
+        } else {
+            card.classList.remove('hidden');
+            if (toggleBtn) toggleBtn.classList.add('hidden');
+            if (currentSettings.width) {
+                card.style.width = `${currentSettings.width}px`;
             }
         }
     }
 
-    // 1. Tạo mới rồi gọi về
     function resetAndRecallSatThuPopup() {
         localStorage.removeItem(STORAGE_KEY);
         currentSettings = {
@@ -267,59 +259,32 @@
             right: '10px',
             customPos: false
         };
-        saveSatThuPopupSettings(currentSettings);
-        syncInputsFromSettings();
-
+        isKillerTabActive = true;
+        manualCardOpen = true;
         window.isSatThuStatsCollapsed = false;
-        userOpenedCardManually = true;
-
-        const widget = document.getElementById('sat-thu-stats-floating-widget');
-        const card = document.getElementById('sat-thu-stats-main-card');
-        const toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
-
-        if (widget) {
-            widget.classList.remove('hidden');
-            widget.style.top = currentSettings.top;
-            widget.style.right = '';
-        }
-        if (card) {
-            card.classList.remove('hidden');
-            card.style.width = '';
-        }
-        if (toggleBtn) {
-            toggleBtn.classList.add('hidden');
-        }
-
-        if (typeof updateSatThuPopupPositionAndWidth === 'function') {
-            updateSatThuPopupPositionAndWidth();
-        }
-        if (typeof updateSatThuStatsDashboardUI === 'function') {
-            updateSatThuStatsDashboardUI();
-        }
+        saveSettings(currentSettings);
+        syncInputs();
         toggleSatThuSettingsPanel(false);
+        if (typeof updateSatThuPopupPositionAndWidth === 'function') updateSatThuPopupPositionAndWidth();
+        if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
+        applyVisualStyles();
     }
 
     function toggleSatThuSettingsPanel(forceState) {
         const card = document.getElementById('sat-thu-stats-main-card');
         if (!card) return;
-        const panel = ensureSettingsPanelInCard();
+        const panel = ensureSettingsPanel();
         if (!panel) return;
 
-        isSettingsViewOpen = (typeof forceState === 'boolean') ? forceState : !isSettingsViewOpen;
-        syncInputsFromSettings();
+        isSettingsOpen = (typeof forceState === 'boolean') ? forceState : !isSettingsOpen;
+        syncInputs();
 
-        const children = Array.from(card.children);
-        children.forEach((el, idx) => {
+        Array.from(card.children).forEach((el, idx) => {
             if (idx === 0) return;
-            if (el === panel) {
-                el.classList.toggle('hidden', !isSettingsViewOpen);
-            } else {
-                el.classList.toggle('hidden', isSettingsViewOpen);
-            }
+            el.classList.toggle('hidden', el === panel ? !isSettingsOpen : isSettingsOpen);
         });
     }
 
-    // 6. Xử lý khi chuyển tab
     function handleSatThuTabVisibility(tabNameOrEl) {
         let label = '';
         if (typeof tabNameOrEl === 'string') {
@@ -328,60 +293,54 @@
             label = tabNameOrEl.textContent;
         }
 
-        isOnKillerTab = label ? /sát thủ|sat thu|killer/i.test(label) : detectKillerTabActive();
-        const widget = document.getElementById('sat-thu-stats-floating-widget');
-        const card = document.getElementById('sat-thu-stats-main-card');
-        const toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
-        if (!widget) return;
+        const wasKiller = isKillerTabActive;
+        isKillerTabActive = label ? /sát thủ|sat thu|killer/i.test(label) : checkIsOnKillerTab();
 
-        if (!isOnKillerTab) {
-            userOpenedCardManually = false;
-            widget.classList.add('hidden');
+        if (!isKillerTabActive) {
+            manualCardOpen = false;
+            applyVisualStyles();
             return;
         }
 
-        // Đang vào tab Sát thủ
-        widget.classList.remove('hidden');
-        if (currentSettings.autoShowOnKillerTab) {
-            window.isSatThuStatsCollapsed = false;
-            if (card) card.classList.remove('hidden');
-            if (toggleBtn) toggleBtn.classList.add('hidden');
-            if (typeof updateSatThuPopupPositionAndWidth === 'function') updateSatThuPopupPositionAndWidth();
-            if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
-        } else {
-            // Không mở sẵn bảng -> hiện nút thu nhỏ để người dùng bấm mở khi cần
-            if (!userOpenedCardManually) {
+        // Khi vừa bước vào tab Sát thủ
+        if (!wasKiller || manualCardOpen === false) {
+            if (currentSettings.autoShowOnKillerTab) {
+                window.isSatThuStatsCollapsed = false;
+            } else if (!manualCardOpen) {
                 window.isSatThuStatsCollapsed = true;
-                if (card) card.classList.add('hidden');
-                if (toggleBtn) toggleBtn.classList.remove('hidden');
             }
         }
-        applySatThuPopupSettings();
+
+        applyVisualStyles();
+        if (!window.isSatThuStatsCollapsed && typeof updateSatThuStatsDashboardUI === 'function') {
+            updateSatThuStatsDashboardUI();
+        }
     }
 
-    // Khi bấm nút thu nhỏ / mở lại ở mép phải
-    const origToggleCollapse = window.toggleSatThuStatsCollapse;
-    if (typeof origToggleCollapse === 'function') {
-        window.toggleSatThuStatsCollapse = function () {
-            origToggleCollapse.apply(this, arguments);
-            if (!window.isSatThuStatsCollapsed) {
-                userOpenedCardManually = true;
-                const widget = document.getElementById('sat-thu-stats-floating-widget');
-                if (widget) widget.classList.remove('hidden');
-            } else {
-                userOpenedCardManually = false;
-            }
-            applySatThuPopupSettings();
-        };
-    }
+    // Chốt chặn trạng thái sổ / thu gọn khi bấm nút < hoặc nút x
+    window.toggleSatThuStatsCollapse = function () {
+        window.isSatThuStatsCollapsed = !window.isSatThuStatsCollapsed;
+        manualCardOpen = !window.isSatThuStatsCollapsed;
+        if (window.isSatThuStatsCollapsed) {
+            isSettingsOpen = false;
+            toggleSatThuSettingsPanel(false);
+        }
+        applyVisualStyles();
+        if (!window.isSatThuStatsCollapsed) {
+            if (typeof updateSatThuPopupPositionAndWidth === 'function') updateSatThuPopupPositionAndWidth();
+            if (typeof updateSatThuStatsDashboardUI === 'function') updateSatThuStatsDashboardUI();
+        }
+    };
 
     const origInject = window.injectSatThuStatsPopupComponent;
     if (typeof origInject === 'function') {
         window.injectSatThuStatsPopupComponent = function () {
             origInject.apply(this, arguments);
-            ensureSettingsPanelInCard();
-            isOnKillerTab = detectKillerTabActive();
-            applySatThuPopupSettings();
+            isKillerTabActive = checkIsOnKillerTab();
+            if (!currentSettings.autoShowOnKillerTab && !manualCardOpen) {
+                window.isSatThuStatsCollapsed = true;
+            }
+            applyVisualStyles();
         };
     }
 
@@ -389,7 +348,7 @@
     if (typeof origUpdateUI === 'function') {
         window.updateSatThuStatsDashboardUI = function () {
             origUpdateUI.apply(this, arguments);
-            applySatThuPopupSettings();
+            applyVisualStyles();
         };
     }
 
@@ -412,27 +371,27 @@
     }
 
     document.addEventListener('click', function (e) {
-        const tabBtn = e.target.closest('[data-tab], .tab-btn, nav button, [role="tab"], button');
-        if (tabBtn) {
-            setTimeout(() => handleSatThuTabVisibility(tabBtn), 40);
+        const tabBtn = e.target.closest('button, a, [role="tab"]');
+        if (tabBtn && tabBtn.id !== 'sat-thu-stats-toggle-btn' && !tabBtn.closest('#sat-thu-stats-floating-widget')) {
+            setTimeout(() => handleSatThuTabVisibility(tabBtn), 50);
         }
     });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
-            ensureSettingsPanelInCard();
-            isOnKillerTab = detectKillerTabActive();
-            applySatThuPopupSettings();
+            isKillerTabActive = checkIsOnKillerTab();
+            if (!currentSettings.autoShowOnKillerTab) window.isSatThuStatsCollapsed = true;
+            applyVisualStyles();
         });
     } else {
-        ensureSettingsPanelInCard();
-        isOnKillerTab = detectKillerTabActive();
-        applySatThuPopupSettings();
+        isKillerTabActive = checkIsOnKillerTab();
+        if (!currentSettings.autoShowOnKillerTab) window.isSatThuStatsCollapsed = true;
+        applyVisualStyles();
     }
 
     window.toggleSatThuSettingsPanel = toggleSatThuSettingsPanel;
     window.onSatThuSettingChange = onSatThuSettingChange;
     window.resetAndRecallSatThuPopup = resetAndRecallSatThuPopup;
     window.handleSatThuTabVisibility = handleSatThuTabVisibility;
-    window.applySatThuPopupSettings = applySatThuPopupSettings;
+    window.applySatThuPopupSettings = applyVisualStyles;
 })();
