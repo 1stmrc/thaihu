@@ -43,7 +43,7 @@ function switchModalTab(tabId) {
     if (activeView) activeView.classList.remove('hidden');
     
     document.querySelectorAll('[id^="btn-modal-tab-"]').forEach(btn => {
-        btn.className = "px-2.5 py-1.5 text-gray-400 cursor-pointer text-center font-bold text-xs hover:text-amber-300 transition shrink-0 whitespace-nowrap";
+        btn.className = "px-3 py-1.5 text-gray-400 cursor-pointer text-center font-bold text-xs hover:text-amber-300 transition shrink-0 whitespace-nowrap flex items-center gap-1";
     });
     
     let activeBtn = document.getElementById('btn-' + cleanId);
@@ -51,8 +51,19 @@ function switchModalTab(tabId) {
         let activeColorClass = "text-amber-400 border-amber-500";
         if (cleanId === 'modal-tab-ai') activeColorClass = "text-cyan-400 border-cyan-500";
         if (cleanId === 'modal-tab-gdrive') activeColorClass = "text-emerald-400 border-emerald-500";
+        if (cleanId === 'modal-tab-lineup-header') activeColorClass = "text-purple-400 border-purple-500";
 
-        activeBtn.className = `px-2.5 py-1.5 ${activeColorClass} border-b-2 cursor-pointer text-center font-bold text-xs shrink-0 whitespace-nowrap`;
+        activeBtn.className = `px-3 py-1.5 ${activeColorClass} border-b-2 cursor-pointer text-center font-bold text-xs shrink-0 whitespace-nowrap flex items-center gap-1`;
+    }
+
+    // Ẩn/hiện nút Lưu Cấu Hình ở footer nếu tab tự lưu tức thì (như Tiêu Đề Đội Hình)
+    let mainCommitBtn = document.getElementById('btn-commit-settings-main');
+    if (mainCommitBtn) {
+        if (cleanId === 'modal-tab-lineup-header') {
+            mainCommitBtn.classList.add('hidden');
+        } else {
+            mainCommitBtn.classList.remove('hidden');
+        }
     }
     
     if (cleanId === 'modal-tab-runs' && typeof renderModalMembersConfigRows === 'function') { 
@@ -72,6 +83,9 @@ function switchModalTab(tabId) {
     }
     if (cleanId === 'modal-tab-gdrive' && typeof renderModalTabGDriveSettings === 'function') {
         renderModalTabGDriveSettings();
+    }
+    if (cleanId === 'modal-tab-lineup-header' && typeof renderLineupHeaderSettingsTab === 'function') {
+        renderLineupHeaderSettingsTab('modal-tab-lineup-header');
     }
 }
 
@@ -117,6 +131,10 @@ function commitModalMaxRunBoundSettings() {
             closeSettingsModal();
             return;
         }
+    }
+    else if (currentActiveSettingsTabId === 'modal-tab-lineup-header') {
+        closeSettingsModal();
+        return;
     }
 
     closeSettingsModal(); 
