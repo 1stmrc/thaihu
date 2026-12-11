@@ -1,5 +1,5 @@
 // Tên file: cua-so-cai-dat.js
-// Chức năng: Khung HTML Cài Đặt Hệ Thống - Nới rộng max-w-2xl hiển thị đầy đủ cả 6 Tab trên 1 hàng ngang.
+// Chức năng: Khung HTML Cài Đặt Hệ Thống - Hỗ trợ xuống hàng tab và tích hợp Tab Cài Đặt Tiêu Đề Đội Hình.
 // Con của file: index.html
 
 function injectSettingsModalComponent() {
@@ -21,13 +21,16 @@ function injectSettingsModalComponent() {
                         '<button type="button" onclick="closeSettingsModal()" class="text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 w-7 h-7 rounded-full flex items-center justify-center font-black text-xl transition cursor-pointer leading-none">&times;</button>',
                     '</div>',
 
-                    '<div class="flex items-center justify-between border-b border-gray-800 text-xs font-bold mb-3 shrink-0 gap-1">',
-                        '<button type="button" id="btn-modal-tab-runs" onclick="switchModalTab(\'modal-tab-runs\')" class="flex-1 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center whitespace-nowrap">Mốc Lượt</button>',
-                        '<button type="button" id="btn-modal-tab-faction" onclick="switchModalTab(\'modal-tab-faction\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Môn Phái</button>',
-                        '<button type="button" id="btn-modal-tab-colors" onclick="switchModalTab(\'modal-tab-colors\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Màu Đội Hình</button>',
-                        '<button type="button" id="btn-modal-tab-event" onclick="switchModalTab(\'modal-tab-event\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Sự Kiện</button>',
-                        '<button type="button" id="btn-modal-tab-ai" onclick="switchModalTab(\'modal-tab-ai\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-cyan-300 whitespace-nowrap">Cài Đặt AI</button>',
-                        '<button type="button" id="btn-modal-tab-gdrive" onclick="switchModalTab(\'modal-tab-gdrive\')" class="flex-1 py-1.5 text-gray-400 cursor-pointer text-center hover:text-emerald-300 whitespace-nowrap">Google Drive</button>',
+                    '<div class="flex flex-wrap items-center border-b border-gray-800 text-xs font-bold mb-3 shrink-0 gap-1.5 pb-1.5">',
+                        '<button type="button" id="btn-modal-tab-runs" onclick="switchModalTab(\'modal-tab-runs\')" class="px-3 py-1.5 text-amber-400 border-b-2 border-amber-500 cursor-pointer text-center whitespace-nowrap">Mốc Lượt</button>',
+                        '<button type="button" id="btn-modal-tab-faction" onclick="switchModalTab(\'modal-tab-faction\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Môn Phái</button>',
+                        '<button type="button" id="btn-modal-tab-colors" onclick="switchModalTab(\'modal-tab-colors\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Màu Đội Hình</button>',
+                        '<button type="button" id="btn-modal-tab-event" onclick="switchModalTab(\'modal-tab-event\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-amber-300 whitespace-nowrap">Sự Kiện</button>',
+                        '<button type="button" id="btn-modal-tab-ai" onclick="switchModalTab(\'modal-tab-ai\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-cyan-300 whitespace-nowrap">Cài Đặt AI</button>',
+                        '<button type="button" id="btn-modal-tab-gdrive" onclick="switchModalTab(\'modal-tab-gdrive\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-emerald-300 whitespace-nowrap">Google Drive</button>',
+                        '<button type="button" id="btn-modal-tab-lineup-header" onclick="switchModalTab(\'modal-tab-lineup-header\')" class="px-3 py-1.5 text-gray-400 cursor-pointer text-center hover:text-purple-300 whitespace-nowrap flex items-center gap-1">',
+                            '<i class="fa-solid fa-sliders text-purple-400"></i> Tiêu Đề Đội Hình',
+                        '</button>',
                     '</div>',
 
                     '<div class="relative w-full flex-1 overflow-hidden">',
@@ -91,6 +94,10 @@ function injectSettingsModalComponent() {
 
                         '<div id="view-modal-tab-gdrive" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-y-auto custom-scrollbar">',
                             '<div id="modal-tab-gdrive" class="w-full"></div>',
+                        '</div>',
+
+                        '<div id="view-modal-tab-lineup-header" class="modal-tab-panel hidden flex flex-col gap-2 h-full overflow-hidden">',
+                            '<div id="modal-tab-lineup-header" class="w-full h-full"></div>',
                         '</div>',
                     '</div>',
                 '</div>',
