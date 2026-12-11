@@ -6,7 +6,7 @@ const LINEUP_HEADER_CONFIG_STORAGE_KEY = 'THAI_HU_LINEUP_HEADER_UI_CONFIG_V1';
 
 const DEFAULT_LINEUP_HEADER_ITEMS = [
     { key: 'stt',        labelName: 'Cột STT',           defaultText: 'STT',          text: 'STT',          width: 48,  minW: 10, maxW: 160, iconHtml: '',                                          targetType: 'col' },
-    { key: 'lineup',     labelName: 'Cột Đội Hình',      defaultText: 'LẮP ĐỘI HÌNH', text: 'LẮP ĐỘI HÌNH', width: 220, minW: 10, maxW: 600, iconHtml: '',                                          targetType: 'col' },
+    { key: 'lineup',     labelName: 'Cột Đội Hình',      defaultText: 'LẮP ĐỘI HÌNH', text: 'LẮP ĐỘI HÌNH', width: 150, minW: 10, maxW: 600, iconHtml: '',                                          targetType: 'col' },
     { key: 'copyTeam',   labelName: 'Nút Copy Team',     defaultText: 'Copy Team',    text: 'Copy Team',    width: 96,  minW: 10, maxW: 240, iconHtml: '<i class="fa-solid fa-table-cells"></i>',   targetType: 'btn' },
     { key: 'clearAll',   labelName: 'Nút Xóa Hết',       defaultText: 'Xóa Hết',      text: 'Xóa Hết',      width: 82,  minW: 10, maxW: 240, iconHtml: '<i class="fa-solid fa-house-chimney"></i>', targetType: 'btn' },
     { key: 'copyCol',    labelName: 'Cột Icon Copy',     defaultText: '',             text: '',             width: 40,  minW: 10, maxW: 160, iconHtml: '<i class="fa-regular fa-copy"></i>',        targetType: 'col' },
@@ -53,7 +53,6 @@ function renderLineupHeaderSettingsTab(containerId) {
     let container = document.getElementById(containerId || 'modal-tab-lineup-header');
     if (!container) return;
 
-    // Lưu vị trí cuộn hiện tại trước khi vẽ lại để không nhảy về đầu danh sách
     let prevScrollEl = document.getElementById('lineup-header-settings-scroll-list');
     let savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
 
@@ -120,7 +119,6 @@ function renderLineupHeaderSettingsTab(containerId) {
         </div>
     `;
 
-    // Khôi phục vị trí cuộn cũ sau khi render
     let nextScrollEl = document.getElementById('lineup-header-settings-scroll-list');
     if (nextScrollEl && savedScrollTop > 0) {
         nextScrollEl.scrollTop = savedScrollTop;
@@ -202,8 +200,12 @@ function applyLineupHeaderCustomizations() {
     let thead = table.querySelector('thead');
     if (!thead) return;
 
-    let headerTextUpper = thead.textContent.toUpperCase();
-    if (!headerTextUpper.includes('LẮP ĐỘI HÌNH') && !headerTextUpper.includes('ĐỘI HÌNH') && !headerTextUpper.includes('TEAM')) return;
+    // Nhận diện bảng Đội Hình Xếp bằng hàm đặc trưng (không bị mất nhận diện khi xóa chữ tiêu đề)
+    let theadHtml = thead.innerHTML;
+    let isLineupTable = theadHtml.includes('incrementAllLineupTeamRuns') ||
+                        theadHtml.includes('lineup-copy-clear-toolbar') ||
+                        thead.textContent.toUpperCase().includes('LẮP ĐỘI HÌNH');
+    if (!isLineupTable) return;
 
     let configs = getLineupHeaderConfig();
     let cfgMap = {};
@@ -224,29 +226,36 @@ function applyLineupHeaderCustomizations() {
         });
     };
 
+    // 1. Cột STT
     if (ths[0] && cfgMap.stt) {
         setColumnWidth(0, cfgMap.stt.width);
         applyTextAndIconToElement(ths[0], cfgMap.stt.text, cfgMap.stt.iconHtml);
     }
 
+    // 2. Cột Đội Hình + Nút Copy Team + Nút Xóa Hết
     if (ths[1] && cfgMap.lineup) {
-        setColumnWidth(1, cfgMap.lineup.width);
+        let btnsInTh1 = ths[1].querySelectorAll('button');
+        let extraBtnsWidth = btnsInTh1.length > 0 ? (cfgMap.copyTeam.width + cfgMap.clearAll.width + 12) : 0;
+        setColumnWidth(1, cfgMap.lineup.width + extraBtnsWidth);
+
         let spans = ths[1].querySelectorAll('span');
         spans.forEach(sp => {
             if (!sp.closest('button')) {
+                sp.style.display = 'inline-flex';
+                sp.style.alignItems = 'center';
+                sp.style.width = cfgMap.lineup.width + 'px';
                 applyTextAndIconToElement(sp, cfgMap.lineup.text, cfgMap.lineup.iconHtml);
             }
         });
 
-        let btnsInTh1 = ths[1].querySelectorAll('button');
-        btnsInTh1.forEach(btn => {
+        btnsInTh1.forEach((btn, idx) => {
             let fnAttr = (btn.getAttribute('onclick') || '').toLowerCase();
             let titleAttr = (btn.getAttribute('title') || '').toLowerCase();
-            if (fnAttr.includes('copy') || titleAttr.includes('copy')) {
+            if (fnAttr.includes('copy') || fnAttr.includes('rubik') || titleAttr.includes('copy') || idx === 0) {
                 applyExactPixelBox(btn, cfgMap.copyTeam.width);
                 btn.style.justifyContent = 'center';
                 applyTextAndIconToElement(btn, cfgMap.copyTeam.text, cfgMap.copyTeam.iconHtml);
-            } else if (fnAttr.includes('clear') || fnAttr.includes('xoa') || titleAttr.includes('xóa')) {
+            } else {
                 applyExactPixelBox(btn, cfgMap.clearAll.width);
                 btn.style.justifyContent = 'center';
                 applyTextAndIconToElement(btn, cfgMap.clearAll.text, cfgMap.clearAll.iconHtml);
@@ -254,16 +263,19 @@ function applyLineupHeaderCustomizations() {
         });
     }
 
+    // 3. Cột Icon Copy
     if (ths[2] && cfgMap.copyCol) {
         setColumnWidth(2, cfgMap.copyCol.width);
         applyTextAndIconToElement(ths[2], cfgMap.copyCol.text, cfgMap.copyCol.iconHtml);
     }
 
+    // 4. Cột NP
     if (ths[3] && cfgMap.np) {
         setColumnWidth(3, cfgMap.np.width);
         applyTextAndIconToElement(ths[3], cfgMap.np.text, cfgMap.np.iconHtml);
     }
 
+    // 5. Cột Tiến Độ + Nút +1 Team + Nút -1 Team
     if (ths[4] && cfgMap.progress) {
         let totalProgressColWidth = Math.max(20, cfgMap.progress.width + cfgMap.plusTeam.width + cfgMap.minusTeam.width + 12);
         setColumnWidth(4, totalProgressColWidth);
@@ -294,11 +306,13 @@ function applyLineupHeaderCustomizations() {
         });
     }
 
+    // 6. Cột Lần 2
     if (ths[5] && cfgMap.run2) {
         setColumnWidth(5, cfgMap.run2.width);
         applyTextAndIconToElement(ths[5], cfgMap.run2.text, cfgMap.run2.iconHtml);
     }
 
+    // 7. Cột Lần 3
     if (ths[6] && cfgMap.run3) {
         setColumnWidth(6, cfgMap.run3.width);
         applyTextAndIconToElement(ths[6], cfgMap.run3.text, cfgMap.run3.iconHtml);
