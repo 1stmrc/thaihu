@@ -75,11 +75,23 @@ function applyMasterFloatingPopupsEngine(forcedTabKey) {
             setElementForceVisible(el, isAllowedInThisTab);
 
             if (isAllowedInThisTab && item.id === 'sat-thu-stats-floating-widget') {
+                // Đảm bảo 2 thẻ con bên trong không bị kẹt class hidden khi mở/đóng popup khác
+                let mainCard = document.getElementById('sat-thu-stats-main-card');
+                let toggleBtn = document.getElementById('sat-thu-stats-toggle-btn');
+                let isCollapsed = (typeof window.isSatThuStatsCollapsed !== 'undefined') ? window.isSatThuStatsCollapsed : false;
+
+                if (mainCard && toggleBtn) {
+                    if (isCollapsed) {
+                        mainCard.classList.add('hidden');
+                        toggleBtn.classList.remove('hidden');
+                    } else {
+                        mainCard.classList.remove('hidden');
+                        toggleBtn.classList.add('hidden');
+                    }
+                }
+
                 if (typeof SAT_THU_POPUP_TOP_POSITION !== 'undefined') {
                     el.style.top = SAT_THU_POPUP_TOP_POSITION;
-                }
-                if (typeof updateSatThuStatsDashboardUI === 'function') {
-                    updateSatThuStatsDashboardUI();
                 }
             }
         }
@@ -126,7 +138,7 @@ function installTopLayerPopupGuards() {
         debounceTimer = setTimeout(() => {
             debounceTimer = null;
             applyMasterFloatingPopupsEngine();
-        }, 40);
+        }, 120);
     });
 
     if (document.body) {
